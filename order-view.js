@@ -85,6 +85,8 @@ h2.s{font-size:19px;margin:22px 0 8px}
         if (over > 0) { c.qty = Math.max(0, c.qty - over); msg = '有品項剛剛賣掉了，已經幫你調整數量，請再確認一次'; }
       }
     }
+    // 用客人名義傳到 LINE 聊天室的內容。HK.orderSent 由 LINE（LIFF）那一端接上，沒接或傳失敗都不影響訂單
+    const orderText = o => `我的訂單 ${HK.noText(o)}\n${o.lines.map(l => `${l.label} × ${l.qty}`).join('\n')}\n合計 ${money(o.total)}（到店付現金）\n取餐：${o.pickup}\n稱呼：${o.name}${o.note ? '\n備註：' + o.note : ''}`;
     function mineView(o) {
       const list = `<ul>${o.lines.map(l => `<li><span>${esc(l.label)} × ${l.qty}</span><span>${money(l.amount)}</span></li>`).join('')}<li><b>${o.status === 'cancelled' ? '原本金額' : o.status === 'done' ? '已付現金' : '到店付現金'}</b><b>${money(o.total)}</b></li></ul>`;
       const no = `<div class="tg">取餐號碼</div><div class="no">${HK.noText(o)}</div>`;
@@ -92,13 +94,13 @@ h2.s{font-size:19px;margin:22px 0 8px}
       if (o.status === 'done') return `<div class="done ok"><div class="big">已取餐，謝謝你！</div>${no}${list}<button class="go" id="again">再點一份</button></div>`;
       if (o.status === 'making') return `<div class="done ok"><div class="big">店家已接單</div>${no}<p>取餐時間：<b>${esc(o.pickup === '盡快' ? '盡快，約 20 分鐘' : o.pickup)}</b><br>到店報號碼或給店家看這個畫面</p>${list}<p class="tg">${ADDR}<br>如果店家臨時取消，會用 LINE 通知你</p></div>`;
       const slow = Date.now() - my.at > 6e5;
-      return `<div class="done"><div class="big"><span class="wait"></span>${slow ? '店家還沒回應' : '等店家確認中'}</div>${no}<p>${slow ? `店裡可能正在忙，請直接打電話確認<br><b>${TEL}</b>` : '確認後這個畫面會自動更新，不用重新整理'}</p>${list}</div>`;
+      return `<div class="done"><div class="big"><span class="wait"></span>${slow ? '店家還沒回應' : '等店家確認中'}</div>${no}<p>${slow ? `店裡可能正在忙，請直接打電話確認<br><b>${TEL}</b>` : '確認後這個畫面會自動更新，不用重新整理'}</p>${list}${my.chat ? '<p class="tg">訂單內容也傳到 LINE 聊天室了</p><button class="go" id="toChat">看聊天室</button>' : ''}</div>`;
     }
     function render() {
       S = HK.Store.settings();
       if (!HK.Store.ready()) { $('#bar').hidden = true; $('#root').innerHTML = '<div class="notice">載入中…</div>'; return; }
       const o = my && HK.Store.myOrder(my.id);
-      if (o) { $('#bar').hidden = true; $('#root').innerHTML = mineView(o); const a = $('#again'); if (a) a.onclick = () => { remember(null); cart = {}; f.nt = ''; f.pk = '盡快'; render(); }; return; }
+      if (o) { $('#bar').hidden = true; $('#root').innerHTML = mineView(o); const a = $('#again'); if (a) a.onclick = () => { remember(null); cart = {}; f.nt = ''; f.pk = '盡快'; render(); }; const g = $('#toChat'); if (g) g.onclick = () => HK.openChat && HK.openChat(); return; }
       const st = state(), hours = `<p>營業時間<br><b>每天 ${esc(S.open)} – ${esc(S.close)}</b></p>`;
       if (st !== 'open') {
         $('#bar').hidden = true;
@@ -145,7 +147,8 @@ h2.s{font-size:19px;margin:22px 0 8px}
       sending = true; msg = ''; sum();
       try {
         const o = await HK.addOrder({ createdAt: HK.now().getTime(), source: '線上', name, phone, note: f.nt.trim(), pickup: f.pk, lines, total: HK.totalAmt(lines), status: 'pending', paid: false });
-        remember({ id: o.id, date: HK.dateKey(), at: Date.now() }); cart = {};
+        let chat = false; try { chat = !!(HK.orderSent && await HK.orderSent(o, orderText(o))); } catch (e) { }
+        remember({ id: o.id, date: HK.dateKey(), at: Date.now(), chat }); cart = {};
       } catch (e) { if (e.sold) clamp(); msg = e.sold ? e.message + '，請再確認一次數量' : '訂單沒有送出，請檢查網路後再試一次'; }
       sending = false; render(); host.scrollTop = 0; if (host.parentElement) host.parentElement.scrollTop = 0;
     };

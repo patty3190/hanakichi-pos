@@ -70,6 +70,7 @@
 .ltop b{flex:1}.ltop button{min-width:44px;min-height:40px;font-size:15px;font-weight:700;color:#06a045}
 .chat{overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
 .msg{background:#fff;color:#111;border-radius:4px 18px 18px;padding:10px 14px;max-width:88%;font-size:15px;white-space:pre-line}
+.msg.me{align-self:flex-end;background:#8de055;border-radius:18px 4px 18px 18px}.chat small.me{align-self:flex-end}
 .msg.new{border:3px solid var(--warn)}
 .chat small{color:#24385a;font-size:13px}
 .rich{background:var(--brand);color:#fff;padding:22px 12px;font-size:21px;font-weight:900;text-align:center;border-top:4px solid #fff}
@@ -88,14 +89,21 @@
 <div class="chat" id="chat"></div><button class="rich" data-ph="web">線上點餐</button>
 <div class="pweb" id="web"><div class="ltop"><button data-ph="chat">‹ LINE</button><b style="text-align:center">線上點餐</b><button data-ph="close">收起</button></div><div class="wbody"><div id="ordHost"></div></div></div></div></div>
 <div class="ov" id="gOv"><div class="dlg" style="width:min(720px,100%)"><h2>可以試這幾件事</h2><p class="muted">隨便按都沒關係，不會影響店裡，也不會真的傳訊息或列印。</p><div class="guide">${[
-      ['現場點一單', '點餐、收現金、看兩張單子的樣子', 'order'], ['客人用 LINE 點餐', '在客人手機送出，iPad 會跳出提示，按接單或取消，再看手機的變化', 'phone'],
+      ['現場點一單', '點餐、收現金、看兩張單子的樣子', 'order'], ['客人用 LINE 點餐', '在客人手機送出，LINE 聊天室會留下訂單內容；iPad 會跳出提示，按接單或取消，再看手機的變化', 'phone'],
       ['料用完了', '單一品項售完，或全部停止製作、只賣剩下的', 'sup'], ['處理訂單', '取餐、作廢、客人沒來拿', 'orders'],
       ['打烊關帳', '數錢箱，看現金和系統對不對得起來', 'close'], ['看營業額', '單日、一個月、三個月、一年', 'sales']
     ].map(([t, d, k]) => `<div><span><b>${t}</b><p>${d}</p></span><button class="btn pri" data-try="${k}">試試看</button></div>`).join('')}</div><div class="two"><button class="btn sec" id="gReset">重新開始</button><button class="btn pri" id="gClose">自己逛逛</button></div></div></div>`);
     const view = HKOrder.mount($('#ordHost'));
     let msgs = [{ t: '歡迎加入花吉雞蛋糕！\n按下面的「線上點餐」就可以先點餐，到店自取、付現金。' }], told = {};
-    const chat = () => { $('#chat').innerHTML = msgs.map(m => `<div class="msg${m.n ? ' new' : ''}">${esc(m.t)}</div>${m.n ? '<small>示範訊息。正式版每取消一筆會用 1 則，LINE 每月免費 200 則</small>' : ''}`).join(''); $('#chat').scrollTop = 1e6; };
+    const chat = () => { $('#chat').innerHTML = msgs.map(m => `<div class="msg${m.n ? ' new' : m.me ? ' me' : ''}">${esc(m.t)}</div>${m.s ? `<small${m.me ? ' class="me"' : ''}>${m.s}</small>` : ''}${m.n ? '<small>示範訊息。正式版每取消一筆會用 1 則，LINE 每月免費 200 則</small>' : ''}`).join(''); $('#chat').scrollTop = 1e6; };
     const phone = (on, web) => { $('#phone').classList.toggle('show', on); document.body.classList.toggle('phopen', on); $('#pBtn').textContent = on ? '收起客人的手機' : '客人的手機'; if (web !== undefined) $('#web').classList.toggle('show', web); };
+    // 客人送出後：用客人名義在聊天室留一則訂單，店家帳號自動回一句
+    HK.orderSent = (o, text) => {
+      msgs.push({ me: 1, t: text, s: '示範：系統用客人的名義傳出，不算則數' });
+      msgs.push({ t: `收到你的訂單 ${HK.noText(o)}，請等店家確認。\n進度請看點餐頁，如果店家取消，會在這裡通知你。`, s: '示範：自動回覆，不算則數' });
+      chat(); return true;
+    };
+    HK.openChat = () => phone(true, false);
     const guide = on => $('#gOv').classList.toggle('show', on);
     $('#phone').onclick = e => { const b = e.target.closest('[data-ph]'); if (!b) return; const k = b.dataset.ph; k === 'close' ? phone(false) : phone(true, k === 'web'); };
     $('#pBtn').onclick = () => phone(!$('#phone').classList.contains('show'));

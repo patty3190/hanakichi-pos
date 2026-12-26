@@ -85,8 +85,6 @@ h2.s{font-size:19px;margin:22px 0 8px}
         if (over > 0) { c.qty = Math.max(0, c.qty - over); msg = '有品項剛剛賣掉了，已經幫你調整數量，請再確認一次'; }
       }
     }
-    // 用客人名義傳到 LINE 聊天室的內容。HK.orderSent 由 LINE（LIFF）那一端接上，沒接或傳失敗都不影響訂單
-    const orderText = o => `我的訂單 ${HK.noText(o)}\n${o.lines.map(l => `${l.label} × ${l.qty}`).join('\n')}\n合計 ${money(o.total)}（到店付現金）\n取餐：${o.pickup}\n稱呼：${o.name}${o.note ? '\n備註：' + o.note : ''}`;
     function mineView(o) {
       const list = `<ul>${o.lines.map(l => `<li><span>${esc(l.label)} × ${l.qty}</span><span>${money(l.amount)}</span></li>`).join('')}<li><b>${o.status === 'cancelled' ? '原本金額' : o.status === 'done' ? '已付現金' : '到店付現金'}</b><b>${money(o.total)}</b></li></ul>`;
       const no = `<div class="tg">取餐號碼</div><div class="no">${HK.noText(o)}</div>`;
@@ -147,7 +145,8 @@ h2.s{font-size:19px;margin:22px 0 8px}
       sending = true; msg = ''; sum();
       try {
         const o = await HK.addOrder({ createdAt: HK.now().getTime(), source: '線上', name, phone, note: f.nt.trim(), pickup: f.pk, lines, total: HK.totalAmt(lines), status: 'pending', paid: false });
-        let chat = false; try { chat = !!(HK.orderSent && await HK.orderSent(o, orderText(o))); } catch (e) { }
+        // 用客人名義在 LINE 聊天室留一張訂單卡片。由 LINE（LIFF）那一端接上，沒接或傳失敗都不影響訂單
+        let chat = false; try { chat = !!(HK.orderSent && await HK.orderSent(o)); } catch (e) { }
         remember({ id: o.id, date: HK.dateKey(), at: Date.now(), chat }); cart = {};
       } catch (e) { if (e.sold) clamp(); msg = e.sold ? e.message + '，請再確認一次數量' : '訂單沒有送出，請檢查網路後再試一次'; }
       sending = false; render(); host.scrollTop = 0; if (host.parentElement) host.parentElement.scrollTop = 0;

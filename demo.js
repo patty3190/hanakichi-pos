@@ -71,6 +71,11 @@
 .chat{overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
 .msg{background:#fff;color:#111;border-radius:4px 18px 18px;padding:10px 14px;max-width:88%;font-size:15px;white-space:pre-line}
 .msg.me{align-self:flex-end;background:#8de055;border-radius:18px 4px 18px 18px}.chat small.me{align-self:flex-end}
+.fx{align-self:flex-end;width:min(270px,88%);background:#fff;color:#4a3228;border-radius:16px;overflow:hidden;font-size:15px;line-height:1.4;box-shadow:0 1px 3px #0002;flex:none}
+.fx .fh{background:#b9735c;color:#fff;padding:14px 18px 12px;text-align:center}.fx .fh span{display:block;font-size:13px}.fx .fh b{display:block;font-size:40px;line-height:1.15;letter-spacing:2px;font-weight:900}
+.fx .fb{padding:14px 18px 16px;display:grid;gap:9px}.fx .fr{display:grid;grid-template-columns:minmax(0,1fr) auto 48px;gap:8px;align-items:baseline}.fx .fr i{font-style:normal;color:#8a7468}.fx .fr em{font-style:normal;text-align:right}.fx .fr small,.fx .fr b small{display:block;font-size:13px;color:#8a7468;font-weight:400}.fx .fr b{font-weight:700}
+.fx hr{border:0;border-top:1px solid #eadfd3;margin:3px 0;width:100%}.fx .ft{display:flex;justify-content:space-between;align-items:baseline;font-weight:700}.fx .ft b{font-size:24px;color:#b9735c;font-weight:900}
+.fx .fi{display:grid;grid-template-columns:42px minmax(0,1fr);gap:10px;font-size:14px}.fx .fi span{color:#8a7468}
 .msg.new{border:3px solid var(--warn)}
 .chat small{color:#24385a;font-size:13px}
 .rich{background:var(--brand);color:#fff;padding:22px 12px;font-size:21px;font-weight:900;text-align:center;border-top:4px solid #fff}
@@ -95,11 +100,16 @@
     ].map(([t, d, k]) => `<div><span><b>${t}</b><p>${d}</p></span><button class="btn pri" data-try="${k}">試試看</button></div>`).join('')}</div><div class="two"><button class="btn sec" id="gReset">重新開始</button><button class="btn pri" id="gClose">自己逛逛</button></div></div></div>`);
     const view = HKOrder.mount($('#ordHost'));
     let msgs = [{ t: '歡迎加入花吉雞蛋糕！\n按下面的「線上點餐」就可以先點餐，到店自取、付現金。' }], told = {};
-    const chat = () => { $('#chat').innerHTML = msgs.map(m => `<div class="msg${m.n ? ' new' : m.me ? ' me' : ''}">${esc(m.t)}</div>${m.s ? `<small${m.me ? ' class="me"' : ''}>${m.s}</small>` : ''}${m.n ? '<small>示範訊息。正式版每取消一筆會用 1 則，LINE 每月免費 200 則</small>' : ''}`).join(''); $('#chat').scrollTop = 1e6; };
+    const chat = () => { $('#chat').innerHTML = msgs.map(m => `<div class="${m.h ? 'fx' : 'msg'}${m.n ? ' new' : m.me ? ' me' : ''}">${m.h || esc(m.t)}</div>${m.s ? `<small${m.me ? ' class="me"' : ''}>${m.s}</small>` : ''}${m.n ? '<small>示範訊息。正式版每取消一筆會用 1 則，LINE 每月免費 200 則</small>' : ''}`).join(''); $('#chat').scrollTop = 1e6; };
     const phone = (on, web) => { $('#phone').classList.toggle('show', on); document.body.classList.toggle('phopen', on); $('#pBtn').textContent = on ? '收起客人的手機' : '客人的手機'; if (web !== undefined) $('#web').classList.toggle('show', web); };
-    // 客人送出後：用客人名義在聊天室留一則訂單，店家帳號自動回一句
-    HK.orderSent = (o, text) => {
-      msgs.push({ me: 1, t: text, s: '示範：系統用客人的名義傳出，不算則數' });
+    // 訂單卡片：只用 LINE 卡片（Flex Message）做得到的排版，正式版照這個樣子做
+    const card = o => `<div class="fh"><span>花吉雞蛋糕　取餐號碼</span><b>${HK.noText(o)}</b></div><div class="fb">${o.lines.map(l => {
+      const [, n, x] = l.label.match(/^(.*?)(?:（(.*)）)?$/); return `<div class="fr"><b>${esc(n)}${x && l.opt ? `<small>${esc(x)}</small>` : ''}</b><i>× ${l.qty}</i><em>${HK.money(l.amount)}</em></div>`;
+    }).join('')}<hr><div class="ft"><span>到店付現金</span><b>${HK.money(o.total)}</b></div><hr>${[['取餐', o.pickup === '盡快' ? '盡快，約 20 分鐘' : o.pickup], ['稱呼', o.name], ['備註', o.note]].filter(r => r[1]).map(r => `<div class="fi"><span>${r[0]}</span><div>${esc(r[1])}</div></div>`).join('')}</div>`;
+    // 客人送出後：用客人名義在聊天室留訂單卡片和一句話，店家帳號自動回一句。
+    // 卡片本身不會通知店家的系統（LINE 的規定），所以要多傳那句文字，自動回覆才會動
+    HK.orderSent = o => {
+      msgs.push({ me: 1, h: card(o) }, { me: 1, t: `這是我的訂單 ${HK.noText(o)}，麻煩確認`, s: '示範：系統用客人的名義傳出，不算則數' });
       msgs.push({ t: `收到你的訂單 ${HK.noText(o)}，請等店家確認。\n進度請看點餐頁，如果店家取消，會在這裡通知你。`, s: '示範：自動回覆，不算則數' });
       chat(); return true;
     };

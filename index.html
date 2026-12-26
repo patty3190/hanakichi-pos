@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-title" content="花吉點餐">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f4ece1">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>花吉雞蛋糕 點餐</title>
+<meta name="claude:search" content="花吉雞蛋糕店內平板點餐系統（橫式）。點選雞蛋燒與雞蛋糕品項、填客人稱呼與備註，自動計算明細與總額，並列印訂單明細和號碼單。也有客人用 LINE 點餐的示範手機、接單或取消、料用完只賣剩下的、打烊關帳、營業額圖表與菜單設定。試用版，過去的營業額是示範數字。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+:root{color-scheme:light;--bg:#f4ece1;--panel:#fffaf3;--ink:#4a3329;--soft:#8a6f62;--line:#e6d8c7;--brand:#b8735c;--brand2:#e9c9b4;--ok:#4f8a5b;--warn:#d9534f;--alert:#ff7a45}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overscroll-behavior:none}
+button,label,input,select{touch-action:manipulation}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+input,textarea,select{user-select:text;-webkit-user-select:text}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+input,select,textarea{font:inherit;font-size:16px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;color:var(--ink);width:100%}
+.app{display:grid;grid-template-rows:68px minmax(0,1fr);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);height:100vh;height:100dvh}
+header{display:flex;align-items:center;gap:16px;padding:0 18px;background:var(--brand);color:#fff}
+.brand{font-weight:900;font-size:26px;letter-spacing:2px;white-space:nowrap}
+.clock{font-size:15px;opacity:.95;white-space:nowrap}
+.chip{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700;background:#fff3;margin-left:6px}
+.chip.on{background:#fff;color:var(--ok)}
+nav{display:flex;gap:6px;margin-left:auto;background:#0002;padding:5px;border-radius:14px}
+nav button{padding:9px 18px;border-radius:10px;font-weight:700;color:#fff;position:relative;min-height:44px}
+nav button.cur{background:#fff;color:var(--brand)}
+.badge{position:absolute;top:-4px;right:-4px;background:var(--alert);color:#fff;border-radius:999px;font-size:12px;min-width:20px;height:20px;line-height:20px;padding:0 5px}
+.toggle{display:flex;align-items:center;gap:10px;font-weight:700;white-space:nowrap}
+.sw{width:62px;height:34px;border-radius:999px;background:#0003;position:relative;transition:.2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:28px;height:28px;border-radius:50%;background:#fff;transition:.2s}
+.sw.on{background:#6fcf7f}.sw.on::after{left:31px}
+main{overflow:hidden;display:flex;flex-direction:column}
+.view{display:none;flex:1;min-height:0}.view.cur{display:grid}
+/* 點餐 */
+#v-order{grid-template-columns:minmax(0,1fr) 400px}
+.menu{overflow-y:auto;padding:16px 18px 30px}
+.menu h2{font-size:20px;margin:6px 0 10px;display:flex;align-items:baseline;gap:10px}
+.menu h2 small{font-size:13px;color:var(--soft);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-bottom:18px}
+.card{background:var(--panel);border:1.5px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px;text-align:left;transition:transform .08s}
+.card:active{transform:scale(.97)}
+.card .nm{font-weight:900;font-size:19px;line-height:1.2}
+.card .tg{font-size:13px;color:var(--soft);font-weight:500}
+.card .pr{font-weight:700;color:var(--brand);font-size:18px}
+.card .bd{font-size:12px;background:var(--ink);color:#fff;border-radius:6px;padding:1px 6px;margin-left:6px}
+.card .cnt{margin-left:auto;background:var(--brand);color:#fff;border-radius:999px;min-width:28px;height:28px;line-height:28px;text-align:center;font-weight:900;font-size:15px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto}
+.opts button{background:var(--brand2);border-radius:12px;padding:12px 4px;font-weight:700;font-size:15px;min-height:52px;position:relative}
+.opts button:active{background:var(--brand);color:#fff}
+.opts .n{position:absolute;top:-8px;right:-6px;background:var(--brand);color:#fff;border-radius:999px;min-width:22px;height:22px;line-height:22px;font-size:12px;padding:0 5px}
+.row{display:flex;align-items:center;gap:8px}
+.cart{background:var(--panel);border-left:1.5px solid var(--line);display:grid;grid-template-rows:auto 1fr auto;overflow:hidden}
+.cart .top{padding:14px 16px 8px;display:grid;gap:8px}
+.cart label{font-size:13px;color:var(--soft);font-weight:700}
+.lines{overflow-y:auto;padding:4px 16px}
+.ln{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--line)}
+.ln .t{font-weight:700;line-height:1.3}
+.ln .u{font-size:13px;color:var(--soft)}
+.step{display:flex;align-items:center;gap:4px}
+.step button{width:40px;height:40px;border-radius:10px;background:var(--brand2);font-size:22px;font-weight:900;line-height:1}
+.step span{min-width:28px;text-align:center;font-weight:900;font-size:18px}
+.ln .a{font-weight:900;min-width:56px;text-align:right}
+.empty{color:var(--soft);text-align:center;padding:40px 10px}
+.foot{padding:12px 16px 16px;border-top:1.5px solid var(--line);display:grid;gap:10px;background:#fff}
+.sum{display:flex;justify-content:space-between;align-items:baseline}
+.sum b{font-size:34px;font-weight:900;color:var(--brand)}
+.save{font-size:13px;color:var(--ok);font-weight:700}
+.cash{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:14px}
+.cash button{padding:6px 10px;border-radius:9px;background:var(--bg);font-weight:700;min-height:38px}
+.cash button.cur{background:var(--ink);color:#fff}
+.cash .chg{margin-left:auto;font-weight:900;font-size:16px}
+.btn{border-radius:14px;padding:14px;font-weight:900;font-size:18px;min-height:54px}
+.btn.pri{background:var(--brand);color:#fff}
+.btn:disabled{opacity:.4}
+.btn.sec{background:var(--bg)}
+.btn.ok{background:var(--ok);color:#fff}
+.btn.no{background:#fbe3e1;color:var(--warn)}
+.two{display:grid;grid-template-columns:1fr 2fr;gap:8px}
+/* 今日供應 */
+.mhead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.mhead .txt{flex:1;font-weight:700;color:var(--soft);font-size:14px}
+.mhead .btn{min-height:44px;padding:8px 16px;font-size:15px;background:#fff;border:1.5px solid var(--line)}
+.mhead.stop{background:#fff6d8;border:2px solid #e8b93c;border-radius:16px;padding:10px 14px}
+.mhead.stop .txt{color:var(--ink);font-size:16px}
+.lf{font-size:13px;font-weight:900;color:#fff;background:var(--warn);border-radius:7px;padding:2px 8px;white-space:nowrap}
+.card.out{opacity:.5}
+.sup{display:grid;gap:0}
+.sr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);min-height:60px}
+.sr b{font-size:17px}
+.sr .r{display:flex;gap:10px;align-items:center}
+.sr .seg button{padding:6px 12px}
+.sr .step input{width:58px;text-align:center;font-weight:900;padding:7px 2px}
+.dlg .two.end{position:sticky;bottom:-22px;background:#fff;margin:0 -22px -22px;padding:12px 22px 22px;border-top:1.5px solid var(--line)}
+.keep{background:#fff6d8;border-radius:14px;padding:12px 14px;font-size:15px}
+.keep ul{margin:6px 0 0;padding-left:20px}
+.dlg h2+p{margin:0}
+.lead{font-size:16px;margin:0}
+.due{font-weight:900;font-size:14px;border-radius:8px;padding:6px 10px;background:var(--bg)}
+.due.now{background:var(--alert);color:#fff}
+.cl{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cl .f{margin:0}.cl input{font-size:22px;font-weight:900}
+.diff{border-radius:14px;padding:12px 16px;background:var(--bg);display:grid;gap:4px}
+.diff div{display:flex;justify-content:space-between}
+.diff .d{font-size:22px;font-weight:900}
+.diff.good .d{color:var(--ok)}.diff.bad .d{color:var(--warn)}
+.ck{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;padding:8px 0;border-bottom:1px solid var(--line);align-items:center}
+.ck i{width:20px;height:20px;border-radius:50%;background:#c9bcae}
+.ck.ok i{background:var(--ok)}.ck.bad i{background:var(--warn)}
+.ck span{color:var(--soft);font-size:14px}
+.rk{position:relative}.rk i{position:absolute;left:0;bottom:3px;height:4px;border-radius:3px;background:var(--brand)}
+/* 訂單 */
+#v-orders,#v-sales,#v-set{grid-template-rows:auto 1fr;overflow:hidden}
+.bar{display:flex;gap:8px;padding:14px 18px;align-items:center;flex-wrap:wrap}
+.seg{display:flex;background:#fff;border-radius:12px;padding:4px;gap:4px;border:1.5px solid var(--line)}
+.seg button{padding:8px 16px;border-radius:9px;font-weight:700;min-height:40px}
+.seg button.cur{background:var(--ink);color:#fff}
+.scroll,.menu,.lines,.dlg{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.scroll{overflow-y:auto;padding:0 18px 30px}
+.olist{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.oc{background:var(--panel);border:1.5px solid var(--line);border-radius:18px;padding:14px;display:grid;gap:8px;align-content:start}
+.oc.pending{border-color:var(--alert);box-shadow:0 0 0 3px #ff7a4533}
+.oc .h{display:flex;align-items:center;gap:8px}
+.oc .no{font-weight:900;font-size:22px}
+.src{font-size:12px;font-weight:900;padding:2px 8px;border-radius:6px;background:var(--brand2)}
+.src.web{background:#2fb34a;color:#fff}
+.oc .who{font-weight:700}
+.oc ul{margin:0;padding-left:18px}
+.oc .nt{background:#fff6d8;border-radius:8px;padding:6px 8px;font-size:14px}
+.oc .cr{background:#fbe3e1;border-radius:8px;padding:6px 8px;font-size:14px;color:var(--warn)}
+.oc .act{display:flex;gap:8px;flex-wrap:wrap}
+.oc .act .btn{flex:1;font-size:15px;padding:10px;min-height:46px}
+.muted{color:var(--soft);font-size:13px}
+/* 營業額 */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--panel);border:1.5px solid var(--line);border-radius:18px;padding:16px}
+.kpi .v{font-size:34px;font-weight:900;color:var(--brand);line-height:1.1}
+.kpi.big{background:var(--brand);color:#fff;border:0}.kpi.big .v{color:#fff;font-size:clamp(28px,3.2vw,42px)}
+.cols{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px}
+.box{background:var(--panel);border:1.5px solid var(--line);border-radius:18px;padding:16px}
+.box h3{margin:0 0 10px;font-size:17px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--soft);font-weight:700;font-size:13px}
+td.r,th.r{text-align:right}
+.hb{display:grid;grid-template-columns:60px 1fr 70px;gap:8px;align-items:center;margin:6px 0;font-size:14px}
+.hb i{display:block;height:20px;background:var(--brand);border-radius:6px}
+.cols1{display:grid;gap:16px}
+.box h3 small{font-weight:500;color:var(--soft);font-size:13px;margin-left:8px}
+.vb{display:flex;gap:2px;height:250px;border-bottom:1.5px solid var(--line);margin-bottom:34px}
+.vb button{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative;padding:0;border-radius:6px 6px 0 0}
+.vb button:active,.vb button:hover{background:var(--bg)}
+.vb i{display:block;width:62%;max-width:72px;background:var(--brand);border-radius:4px 4px 0 0}
+.vb b{font-size:14px;margin-bottom:4px;white-space:nowrap}
+.vb em{position:absolute;top:100%;padding-top:6px;font-style:normal;font-size:13px;color:var(--soft);white-space:nowrap}
+/* 設定 */
+.sets{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:16px}
+.f{display:grid;gap:6px;margin-bottom:12px}
+.f label{font-weight:700;font-size:14px}
+.inl{display:flex;gap:8px;align-items:center}
+.inl input{width:150px}
+.chk{display:flex;align-items:center;gap:10px;font-weight:700;margin:10px 0}
+.chk input{width:24px;height:24px}
+.mt td input{padding:6px 8px;border-radius:8px}
+.mt td input[type=number]{width:72px}
+.mt td input[type=checkbox]{width:22px;height:22px}
+/* 彈窗 */
+.ov{position:fixed;inset:0;background:#3a221a99;display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+.ov.show{display:flex}
+.dlg{background:#fff;border-radius:22px;padding:22px;width:min(640px,100%);max-height:92vh;overflow:auto;display:grid;gap:12px}
+.dlg h2{margin:0;font-size:24px}
+#cancelOv{z-index:56}#pinOv{z-index:57}
+#alertOv{z-index:55;background:#ff5a1fcc;animation:flash 1s infinite}
+@keyframes flash{50%{background:#ffb347dd}}
+#alertOv .dlg{border:6px solid var(--alert);animation:pop .5s ease}
+@keyframes pop{from{transform:scale(.8)}}
+.bell{font-size:30px;font-weight:900;color:var(--alert);display:flex;align-items:center;gap:10px}
+.bell svg{animation:ring .6s infinite}
+@keyframes ring{25%{transform:rotate(15deg)}75%{transform:rotate(-15deg)}}
+.reasons{display:flex;gap:8px;flex-wrap:wrap}
+.reasons button{background:var(--bg);border-radius:999px;padding:8px 14px;font-weight:700}
+.slips{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;align-items:flex-start;background:#e9e4dc;border-radius:14px;padding:16px;max-height:56vh;overflow:auto}
+.slips figure{margin:0;display:grid;gap:6px;justify-items:center}
+.slips figcaption{font-size:14px;font-weight:700;color:var(--soft)}
+.slips canvas{width:260px;height:auto;background:#fff;box-shadow:0 2px 8px #0003;padding:10px 6px}
+.pbtns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.pbtns .btn{font-size:16px;padding:10px 6px}
+.failbar{display:none;background:var(--warn);color:#fff;font-weight:700;padding:8px 18px;align-items:center;gap:10px}
+.failbar.show{display:flex}
+.failbar span{flex:1}
+.failbar button{background:#fff;color:var(--warn);border-radius:10px;padding:8px 16px;font-weight:900;min-height:44px}
+.failbar button+button{background:#fff3;color:#fff}
+.steps{margin:0 0 12px;padding-left:20px;font-size:14px}
+.steps li{margin:4px 0}
+.steps a{color:var(--brand);font-weight:700}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:12px;font-weight:700;z-index:80;display:none}
+.unlock{position:fixed;bottom:16px;left:16px;background:var(--ink);color:#fff;border-radius:12px;padding:10px 14px;font-size:14px;z-index:40}
+.pendbar{display:none;background:var(--alert);color:#fff;font-weight:900;text-align:center;padding:8px;animation:flash2 1s infinite}
+@keyframes flash2{50%{background:#ffb347}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (max-width:1100px){#v-order{grid-template-columns:minmax(0,1fr) 350px}header{gap:10px;padding:0 12px}.brand{font-size:22px;letter-spacing:1px}nav button{padding:9px 13px}.grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}}
+@media (max-width:900px){.clock{display:none}#v-order{grid-template-columns:minmax(0,1fr) 310px}.sets,.cols{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:700px){.app{grid-template-rows:auto minmax(0,1fr)}header{flex-wrap:wrap;padding:8px 12px;gap:8px}.toggle{margin-left:auto;font-size:14px}nav{order:3;width:100%;margin:0}nav button{flex:1;padding:9px 4px;white-space:nowrap}
+#v-order.cur{display:flex;flex-direction:column}#v-order .menu{flex:1;min-height:0;padding:12px 12px 20px}#v-order .cart{flex:none;max-height:58%;border-left:0;border-top:1.5px solid var(--line)}.lines{max-height:30vh}.cart .top{grid-template-columns:1fr 1fr;padding:8px 12px 4px}.cart .empty{display:none}.cart .foot{padding:8px 12px 12px;gap:6px}
+.grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}.ov{padding:10px}.bar{flex-wrap:wrap}.seg{flex-wrap:wrap}.box{overflow-x:auto}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">花吉雞蛋糕</div>
+    <div class="clock"><span id="clock"></span><span id="openChip" class="chip"></span></div>
+    <nav id="nav">
+      <button data-v="order" class="cur">點餐</button>
+      <button data-v="orders">訂單<span id="badge" class="badge" hidden></span></button>
+      <button data-v="sales">營業額</button>
+      <button data-v="set">設定</button>
+    </nav>
+    <button class="toggle" id="onlineBtn" aria-label="線上接單開關"><span>線上接單</span><span id="sw" class="sw"></span></button>
+  </header>
+  <main>
+    <div id="pendBar" class="pendbar"></div>
+    <div id="failBar" class="failbar" role="alert"><span id="failTxt"></span><button id="failRetry">重印</button><button id="failSkip">略過</button></div>
+    <section id="v-order" class="view cur">
+      <div class="menu" id="menu"></div>
+      <aside class="cart">
+        <div class="top">
+          <div><label for="cName">客人稱呼（會印在單子上）</label><input id="cName" placeholder="例：黃小姐" autocomplete="off"></div>
+          <div><label for="cNote">備註</label><input id="cNote" placeholder="例：不要袋子、晚點來拿" autocomplete="off"></div>
+        </div>
+        <div class="lines" id="lines"></div>
+        <div class="foot">
+          <div class="sum"><span><span id="qtyTxt">共 0 顆</span><br><span id="saveTxt" class="save"></span></span><b id="totTxt">$0</b></div>
+          <div class="cash" id="cash"></div>
+          <div class="two"><button class="btn sec" id="clearBtn">清除</button><button class="btn pri" id="payBtn" disabled>結帳・出單</button></div>
+        </div>
+      </aside>
+    </section>
+    <section id="v-orders" class="view">
+      <div class="bar"><div class="seg" id="oSeg"></div><span class="muted" id="oInfo"></span></div>
+      <div class="scroll"><div class="olist" id="olist"></div></div>
+    </section>
+    <section id="v-sales" class="view">
+      <div class="bar"><div class="seg" id="sSeg"></div><input type="date" id="sDate" aria-label="選擇日期" style="width:180px"><button class="btn sec" id="sBack" hidden style="min-height:44px;padding:8px 16px;font-size:15px"></button><span class="muted">只算已收款的訂單，取消和作廢不算</span><button class="btn pri" id="closeBtn" style="min-height:44px;padding:8px 18px;font-size:16px;margin-left:auto">打烊關帳</button></div>
+      <div class="scroll" id="sales"></div>
+    </section>
+    <section id="v-set" class="view">
+      <div class="bar"><b>設定</b><span class="muted" id="cloudTxt"></span><button class="btn sec" id="logoutBtn" hidden style="min-height:40px;padding:6px 14px;font-size:14px;margin-left:auto">登出</button></div>
+      <div class="scroll"><div class="sets">
+        <div>
+          <div class="box" style="margin-bottom:16px"><h3>開店檢查</h3><div id="checks"></div><button class="btn sec" id="soundTest" style="width:100%;margin-top:12px">試聽提示音</button></div>
+          <div class="box" style="margin-bottom:16px">
+            <h3>營業時間</h3>
+            <div class="inl"><input type="time" id="hOpen"> 到 <input type="time" id="hClose"></div>
+            <p class="muted">客人線上點餐時，非營業時間會顯示「非營業時間不能下單」並提示營業時間。</p>
+            <div class="inl">線上點餐在打烊前 <input type="number" id="lastOnline" min="0" max="180" step="10" style="width:90px"> 分鐘停止</div>
+          </div>
+          <div class="box" style="margin-bottom:16px">
+            <h3>出單機（EPSON TM-m30III）</h3>
+            <p class="muted">現場訂單印兩張並自動切開：訂單明細、給客人的號碼單。LINE 訂單只印訂單明細。iPad 和出單機要連同一個 Wi‑Fi。</p>
+            <div class="f"><label for="pHost">出單機 IP 位址</label><input id="pHost" placeholder="例：192.168.1.50" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+            <p class="muted" id="certTxt"></p>
+            <label class="chk"><input type="checkbox" id="autoPrint">結帳／接單後直接列印（不先預覽）</label>
+            <button class="btn pri" id="testPrint" style="width:100%">預覽・試印（黃小姐範例）</button>
+          </div>
+          <div class="box" style="margin-bottom:16px">
+            <h3>老闆密碼</h3>
+            <p class="muted">設定後，看營業額和改設定都要先輸入。留空白就是不鎖。</p>
+            <div class="inl"><input id="pinSet" type="password" inputmode="numeric" autocomplete="new-password" placeholder="4 到 8 個數字" maxlength="8" aria-label="新的老闆密碼"><button class="btn sec" id="pinSave" style="min-height:44px;padding:8px 16px;font-size:15px">儲存</button><span class="muted" id="pinTxt"></span></div>
+          </div>
+          <div class="box">
+            <h3>測試線上訂單提示</h3>
+            <p class="muted">按下後會模擬一筆客人的線上訂單，可以聽聽提示音、試試接單和取消。</p>
+            <button class="btn pri" id="fakeOrder" style="width:100%">模擬一筆線上訂單</button>
+            <p class="muted">也可以用手機打開客人點餐頁（order.html）實際下單看看。</p>
+          </div>
+        </div>
+        <div class="box">
+          <h3>菜單與價格</h3>
+          <p class="muted">「6入價」填了就會自動算優惠（例：卡士達 6 個 $145）。期間限定品打勾就會出現在點餐畫面。</p>
+          <div style="overflow-x:auto"><table class="mt"><thead><tr><th>上架</th><th>品名</th><th>標示</th><th>單價</th><th>6入價</th></tr></thead><tbody id="mt"></tbody></table></div>
+          <button class="btn sec" id="resetMenu" style="margin-top:12px">恢復原始菜單</button>
+        </div>
+      </div></div>
+    </section>
+  </main>
+</div>
+
+<div class="ov" id="alertOv" role="alertdialog" aria-modal="true">
+  <div class="dlg" id="alertBody"></div>
+</div>
+<div class="ov" id="cancelOv">
+  <div class="dlg">
+    <h2 id="cancelTitle">取消訂單</h2>
+    <p class="lead" id="cancelWho"></p>
+    <p class="muted" id="cancelTell" style="margin:0"></p>
+    <div class="reasons" id="reasons"></div>
+    <textarea id="cancelTxt" rows="3" placeholder="請寫原因（必填），例：卡士達已售完"></textarea>
+    <div class="two"><button class="btn sec" id="cancelBack">返回</button><button class="btn no" id="cancelOk" disabled>確定取消</button></div>
+  </div>
+</div>
+<div class="ov" id="supOv"><div class="dlg" style="width:min(760px,100%)" id="supBody"></div></div>
+<div class="ov" id="stopOv"><div class="dlg" style="width:min(760px,100%)" id="stopBody"></div></div>
+<div class="ov" id="closeOv"><div class="dlg" id="closeBody"></div></div>
+<div class="ov" id="pinOv">
+  <form class="dlg" id="pinForm" style="max-width:380px"><h2>請輸入老闆密碼</h2><input id="pinIn" type="password" inputmode="numeric" autocomplete="off" aria-label="老闆密碼"><div id="pinErr" style="color:var(--warn);font-weight:700"></div><div class="two"><button type="button" class="btn sec" id="pinBack">返回</button><button class="btn pri">確定</button></div></form>
+</div>
+<div class="ov" id="printOv">
+  <div class="dlg" style="width:min(720px,100%)">
+    <h2 id="printTitle">出單預覽</h2>
+    <p class="muted" id="printHint" style="margin:0"></p>
+    <div class="slips" id="slipPrev"></div>
+    <div class="pbtns"><button class="btn sec" id="printClose">關閉</button><button class="btn sec" data-print="detail">只印明細</button><button class="btn sec" data-print="number" data-walk>只印號碼單</button><button class="btn pri" data-print="detail,number" data-walk>兩張都印</button></div>
+  </div>
+</div>
+<div class="ov" id="loginOv">
+  <form class="dlg" id="loginForm" style="max-width:420px">
+    <h2>店家登入</h2>
+    <p class="muted">請用 Firebase 裡建立的店家帳號登入，登入一次之後這台平板會記住。</p>
+    <input id="lgEmail" type="email" placeholder="Email" autocomplete="username" required>
+    <input id="lgPw" type="password" placeholder="密碼" autocomplete="current-password" required>
+    <div class="err" id="lgErr" style="color:var(--warn);font-weight:700"></div>
+    <button class="btn pri" type="submit">登入</button>
+  </form>
+</div>
+<div class="toast" id="toast"></div>
+<button class="unlock" id="unlock">點一下畫面啟用提示音</button>
+
+<script src="common.js"></script>
+<script src="printer.js"></script>
+<script src="order-view.js"></script>
+<script src="demo.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const { esc, money } = HK;
+let S = HK.Store.settings();
+let cart = {};          // key -> {itemId,opt,qty}
+let paid = 0;           // 實收
+let oFilter = 'active';
+let snoozeUntil = 0;
+let cancelId = null;
+let previewOrder = null;
+let fails = [];         // 沒印成功的單子 {o,kinds,msg}
+
+/* ---------- 共用 ---------- */
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2200)}
+function saveS(){HK.Store.saveSettings(S)}
+function view(v){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('cur',b.dataset.v===v));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('cur',x.id==='v-'+v));if(v==='orders')renderOrders();if(v==='sales')renderSales();if(v==='set')renderSet()}
+let bossUntil=0,pinGo=null;
+$('#nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)};
+// 營業額和設定要老闆密碼（有設定才會問），輸入一次 5 分鐘內有效
+function go(v){if(S.pin&&(v==='sales'||v==='set')&&Date.now()>bossUntil){pinGo=v;$('#pinIn').value='';$('#pinErr').textContent='';$('#pinOv').classList.add('show');$('#pinIn').focus();return}view(v)}
+$('#pinForm').onsubmit=e=>{e.preventDefault();if($('#pinIn').value!==S.pin){$('#pinErr').textContent='密碼不對，請再試一次';$('#pinIn').value='';return}bossUntil=Date.now()+3e5;$('#pinOv').classList.remove('show');view(pinGo)};
+$('#pinBack').onclick=()=>$('#pinOv').classList.remove('show');
+
+function tick(){
+  const d=HK.now();
+  $('#clock').textContent=`${d.getMonth()+1}/${d.getDate()} ${HK.hm(d)}`;
+  const open=HK.isOpen(S,d);
+  const c=$('#openChip');const shut=!!HK.today().closed;c.textContent=open?(shut?'今天已打烊':'營業中'):'非營業時間';c.classList.toggle('on',open&&!shut);
+}
+const lineOn=()=>!!S.online&&!HK.today().noLine&&!HK.today().closed;
+function renderOnline(){$('#sw').classList.toggle('on',lineOn());tick()}
+$('#onlineBtn').onclick=()=>{S=HK.Store.settings();const on=!lineOn(),t=HK.today();if(on&&(t.noLine||t.closed)){t.noLine=t.closed=false;HK.saveToday(t)}S.online=on;saveS();renderOnline();toast(S.online?'線上接單已開啟':'線上接單已關閉')};
+
+/* ---------- 點餐 ---------- */
+const activeMenu=()=>S.menu.filter(m=>m.active);
+function cnt(id,opt){const c=cart[id+'|'+(opt||'')];return c?c.qty:0}
+function renderMenu(){
+  const T=HK.today(),head=T.stopped?`<div class="mhead stop"><span class="txt">已停止製作，只賣剩下的</span><button class="btn" data-sup="1">改剩餘數量</button><button class="btn" data-resume="1">恢復製作</button></div>`:`<div class="mhead"><span class="txt">點一下餐點加入訂單</span><button class="btn" data-sup="1">料用完了？</button></div>`;
+  const html=head+(Object.entries(HK.SERIES).map(([k,title])=>{
+    const items=activeMenu().filter(m=>m.series===k&&!(T.stopped&&!HK.stock(m.id,T)));
+    if(!items.length)return'';
+    return `<h2>${title}<small>${k==='egg'?'點選蛋黃熟度':'點一下加一顆'}</small></h2><div class="grid">${items.map(m=>{
+      const left=HK.stock(m.id,T),lf=left===Infinity?'':`<span class="lf">${left?`剩 ${left} 顆`:'今日售完'}</span>`,out=left?'':' out',dis=left?'':' disabled';
+      const bd=m.bundleN?`<span class="bd">${m.bundleN}個${money(m.bundlePrice)}</span>`:'';
+      if(m.options&&m.options.length){
+        return `<div class="card${out}"><div class="nm">${esc(m.name)} <span class="tg">(${esc(m.tag)})</span> ${lf}</div><div class="pr">${money(m.price)}${bd}</div><div class="opts">${m.options.map(o=>{const n=cnt(m.id,o);return `<button data-add="${esc(m.id)}" data-opt="${esc(o)}"${dis}>${esc(o)}${n?`<span class="n">${n}</span>`:''}</button>`}).join('')}</div></div>`;
+      }
+      const n=cnt(m.id,'');
+      return `<button class="card${out}" data-add="${esc(m.id)}" data-opt=""${dis}><div class="row"><div class="nm">${esc(m.name)}</div>${n?`<span class="cnt">${n}</span>`:''}</div><div class="tg">(${esc(m.tag)}) ${lf}</div><div class="pr">${money(m.price)}${bd}</div></button>`;
+    }).join('')}</div>`;
+  }).join('')||'<div class="empty">今天都賣完了，辛苦了！</div>');
+  if(renderMenu.last!==html){renderMenu.last=html;$('#menu').innerHTML=html}
+}
+$('#menu').onclick=e=>{
+  if(e.target.closest('[data-sup]')){openSup();return}
+  if(e.target.closest('[data-resume]')){HK.saveToday({...HK.today(),stopped:false,noLine:false,closed:false,left:{}});toast('已恢復正常製作');return}
+  const b=e.target.closest('[data-add]');if(!b)return;add(b.dataset.add,b.dataset.opt,1)};
+const inCart=id=>Object.values(cart).filter(c=>c.itemId===id).reduce((a,c)=>a+c.qty,0);
+function add(id,opt,d){
+  if(d>0&&inCart(id)>=HK.stock(id)){toast(`只剩 ${HK.stock(id)} 顆，都在這筆訂單裡了`);return}
+  const k=id+'|'+(opt||'');const c=cart[k]||(cart[k]={itemId:id,opt:opt||'',qty:0});c.qty+=d;if(c.qty<=0)delete cart[k];renderMenu();renderCart()}
+function renderCart(){
+  const lines=HK.buildLines(S.menu,cart);
+  const q=HK.totalQty(lines),t=HK.totalAmt(lines);
+  const full=lines.reduce((a,l)=>a+l.qty*l.unit,0);
+  $('#lines').innerHTML=lines.length?lines.map(l=>`<div class="ln"><div><div class="t">${esc(l.label)}</div><div class="u">${money(l.unit)} / 個</div></div><div class="step"><button data-k="${esc(l.itemId+'|'+l.opt)}" data-d="-1" aria-label="減少">−</button><span>${l.qty}</span><button data-k="${esc(l.itemId+'|'+l.opt)}" data-d="1" aria-label="增加">+</button></div><div class="a">${money(l.amount)}</div></div>`).join(''):'<div class="empty">點左邊的餐點加入</div>';
+  $('#qtyTxt').textContent=`共 ${q} 顆`;
+  $('#totTxt').textContent=money(t);
+  $('#saveTxt').textContent=full>t?`6入優惠已折 ${money(full-t)}`:'';
+  $('#payBtn').disabled=!lines.length;
+  if(paid&&paid<t)paid=0;
+  const opts=[['剛好',t],...[100,500,1000].filter(v=>v>t).map(v=>[money(v),v])];
+  $('#cash').innerHTML=lines.length?`<span class="muted">收</span>${opts.map(([n,v])=>`<button data-p="${v}" class="${paid===v?'cur':''}">${n}</button>`).join('')}<span class="chg">${paid?'找 '+money(paid-t):''}</span>`:'';
+}
+$('#lines').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const [id,opt]=b.dataset.k.split('|');add(id,opt,+b.dataset.d)};
+$('#cash').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;paid=+b.dataset.p;renderCart()};
+$('#clearBtn').onclick=()=>{cart={};paid=0;$('#cName').value='';$('#cNote').value='';renderMenu();renderCart()};
+$('#payBtn').onclick=async()=>{
+  const lines=HK.buildLines(S.menu,cart);if(!lines.length)return;
+  $('#payBtn').disabled=true;
+  let o;try{o=await HK.addOrder({createdAt:HK.now().getTime(),source:'現場',name:$('#cName').value.trim(),phone:'',note:$('#cNote').value.trim(),pickup:'現場',lines,total:HK.totalAmt(lines),status:'making',paid:true})}catch(e){toast(e.sold?e.message:'結帳沒有存成功，請再按一次：'+(e.message||e));$('#payBtn').disabled=false;return}
+  $('#clearBtn').onclick();
+  toast(`${no3(o)} 已結帳 ${money(o.total)}`);
+  printOrder(o);
+  updateBadge();
+};
+
+/* ---------- 今日供應、停止製作 ---------- */
+const stepper=(id,n)=>`<div class="step"><button data-st="${esc(id)}" data-d="-1" aria-label="減少">−</button><input type="number" inputmode="numeric" min="0" max="999" data-num="${esc(id)}" value="${n}" aria-label="剩幾顆"><button data-st="${esc(id)}" data-d="1" aria-label="增加">+</button></div>`;
+const clampN=v=>Math.min(999,Math.max(0,Math.floor(+v||0)));
+function openSup(){renderSup();$('#supOv').classList.add('show')}
+function renderSup(){
+  const t=HK.today();
+  $('#supBody').innerHTML=`<h2>今日供應</h2><p class="muted">只有一種料用完，就改那一項，線上點餐會一起更新。隔天自動恢復。</p>
+  <div class="sup">${activeMenu().map(m=>{const n=HK.stock(m.id,t),st=n===Infinity?'on':n?'left':'out',bt=(k,x)=>`<button data-set="${k}" data-id="${esc(m.id)}" class="${st===k?'cur':''}">${x}</button>`;
+    return `<div class="sr"><b>${esc(m.name)}</b><div class="r">${st==='left'?stepper(m.id,n):''}<div class="seg">${t.stopped?'':bt('on','照常')}${bt('left','剩幾顆')}${bt('out','售完')}</div></div></div>`}).join('')}</div>
+  <div class="two end" style="${t.stopped?'grid-template-columns:1fr':''}"><button class="btn sec" data-x="1">完成</button>${t.stopped?'':'<button class="btn pri" data-stop="1">全部停止製作，只賣剩下的</button>'}</div>`;
+}
+$('#supOv').onclick=e=>{
+  if(e.target.closest('[data-x]')){$('#supOv').classList.remove('show');return}
+  if(e.target.closest('[data-stop]')){$('#supOv').classList.remove('show');openStop();return}
+  const t=HK.today(),b=e.target.closest('[data-set]'),q=e.target.closest('[data-st]');
+  if(b){const id=b.dataset.id,k=b.dataset.set;if(k==='on')delete t.left[id];else t.left[id]=k==='out'?0:(t.left[id]||1)}
+  else if(q)t.left[q.dataset.st]=clampN((t.left[q.dataset.st]||0)+ +q.dataset.d);
+  else return;
+  HK.saveToday(t);renderSup();
+};
+$('#supOv').onchange=e=>{const i=e.target.dataset.num;if(!i)return;const t=HK.today();t.left[i]=clampN(e.target.value);HK.saveToday(t);renderSup()};
+let stopD=null;
+function openStop(){stopD={left:{},line:true};const t=HK.today();activeMenu().forEach(m=>{const n=HK.stock(m.id,t);stopD.left[m.id]=n===Infinity?0:n});renderStop();$('#stopOv').classList.add('show')}
+function renderStop(){
+  const open=todays().filter(o=>o.status==='pending'||o.status==='making'),keep={};
+  open.forEach(o=>o.lines.forEach(l=>{if(!(o.held&&o.held[l.itemId]))keep[l.label]=(keep[l.label]||0)+l.qty}));
+  const sum=Object.values(stopD.left).reduce((a,b)=>a+b,0),sc=$('#stopBody').scrollTop;
+  $('#stopBody').innerHTML=`<h2>停止製作，只賣剩下的</h2>
+  ${Object.keys(keep).length?`<div class="keep"><b>先把這些留給還沒取餐的 ${open.length} 筆訂單</b><ul>${Object.entries(keep).map(([n,q])=>`<li>${esc(n)} × ${q}</li>`).join('')}</ul></div>`:''}
+  <p class="lead">扣掉留給訂單的，現場還剩幾顆？沒有的就留 0。</p>
+  <div class="sup">${activeMenu().map(m=>`<div class="sr"><b>${esc(m.name)}</b><div class="r">${stepper(m.id,stopD.left[m.id])}</div></div>`).join('')}</div>
+  <div class="sr" style="border:0"><b>LINE 線上點餐</b><div class="seg"><button data-line="1" class="${stopD.line?'cur':''}">也賣剩下的</button><button data-line="0" class="${stopD.line?'':'cur'}">今天直接關掉</button></div></div>
+  <div class="two end"><button class="btn sec" data-x="1">返回</button><button class="btn pri" data-ok="1">${sum?`開始賣剩下的 ${sum} 顆`:'全部售完'}</button></div>`;
+  $('#stopBody').scrollTop=sc;
+}
+$('#stopOv').onclick=e=>{
+  const q=e.target.closest('[data-st]'),l=e.target.closest('[data-line]');
+  if(e.target.closest('[data-x]')){$('#stopOv').classList.remove('show');return}
+  if(e.target.closest('[data-ok]')){HK.saveToday({...HK.today(),stopped:true,noLine:!stopD.line,left:{...stopD.left}});$('#stopOv').classList.remove('show');$('#clearBtn').onclick();view('order');toast('已停止製作，只賣剩下的');return}
+  if(q)stopD.left[q.dataset.st]=clampN(stopD.left[q.dataset.st]+ +q.dataset.d);else if(l)stopD.line=l.dataset.line==='1';else return;
+  renderStop();
+};
+$('#stopOv').onchange=e=>{const i=e.target.dataset.num;if(!i)return;stopD.left[i]=clampN(e.target.value);renderStop()};
+
+/* ---------- 出單列印 ---------- */
+const no3=o=>HK.noText(o);
+const hasPrinter=()=>!!HKPrint.cleanHost(S.eposHost);
+function printOrder(o,preview){
+  if(S.autoPrint&&hasPrinter()&&!preview){doPrint(o);return}
+  previewOrder=o;
+  $('#printTitle').textContent=`出單預覽　${no3(o)} ${o.name||''}`;
+  $('#printHint').textContent=hasPrinter()?'':'還沒設定出單機，先看印出來的樣子。到「設定」填好 IP 就能列印。';
+  const box=$('#slipPrev');box.innerHTML='';
+  HKPrint.slips(o).forEach(s=>{const f=document.createElement('figure'),c=document.createElement('figcaption');c.textContent=s.name;f.append(c,s.canvas);box.append(f)});
+  document.querySelectorAll('[data-print]').forEach(b=>b.disabled=!hasPrinter());
+  document.querySelectorAll('[data-walk]').forEach(b=>b.hidden=o.source==='線上');
+  $('#printOv').classList.add('show');
+}
+async function doPrint(o,kinds){
+  toast(`${no3(o)} 列印中…`);
+  try{const r=await HKPrint.send(S.eposHost,o,kinds);toast(r.lowPaper?`${no3(o)} 已印出，紙快用完了`:`${no3(o)} 已印出`)}
+  catch(e){fails.push({o,kinds,msg:e&&e.message||String(e)});renderFail()}
+}
+function renderFail(){const f=fails[0];$('#failBar').classList.toggle('show',!!f);if(f)$('#failTxt').textContent=`${no3(f.o)} 沒有印出來：${f.msg}${fails.length>1?`（還有 ${fails.length-1} 筆）`:''}`}
+$('#failRetry').onclick=()=>{const f=fails.shift();renderFail();if(f)doPrint(f.o,f.kinds)};
+$('#failSkip').onclick=()=>{fails.shift();renderFail()};
+$('#printOv').addEventListener('click',e=>{const b=e.target.closest('[data-print]');if(!b)return;$('#printOv').classList.remove('show');doPrint(previewOrder,b.dataset.print.split(','))});
+$('#printClose').onclick=()=>$('#printOv').classList.remove('show');
+
+/* ---------- 訂單 ---------- */
+// 有指定取餐時間的訂單：20 分鐘前提醒開始做
+const dueMin=o=>/^\d\d:\d\d$/.test(o.pickup||'')?HK.toMin(o.pickup):null;
+function dueTag(o){const m=dueMin(o);if(m===null||o.status!=='making')return'';const d=HK.now(),w=m-20-d.getHours()*60-d.getMinutes();return w<=0?'<div class="due now">該開始做了</div>':`<div class="due">${esc(o.pickup)} 取餐，還不用做</div>`}
+const readyAt=o=>{const m=dueMin(o);if(m===null)return o.createdAt+12e5;const d=new Date(o.createdAt);return new Date(d.getFullYear(),d.getMonth(),d.getDate(),0,m).getTime()};
+const KIND={cancel:'已取消',void:'已作廢',noshow:'沒來拿'};
+const ST={pending:'待確認',making:'製作中',done:'已完成',cancelled:'已取消'};
+function todays(){const dk=HK.dateKey();return HK.Store.orders().filter(o=>o.date===dk)}
+function updateBadge(){
+  const all=todays();
+  const pend=all.filter(o=>o.status==='pending');
+  const act=all.filter(o=>o.status==='pending'||o.status==='making').length;
+  const b=$('#badge');b.hidden=!act;b.textContent=act;
+  const pb=$('#pendBar');pb.style.display=pend.length?'block':'none';pb.textContent=pend.length?`有 ${pend.length} 筆線上訂單等待確認！點這裡處理`:'';
+  showAlert(pend);
+}
+$('#pendBar').onclick=()=>{snoozeUntil=0;updateBadge()};
+function orderCard(o){
+  const no=no3(o);
+  const web=o.source!=='現場';
+  let act='';
+  if(o.status==='pending')act=`<button class="btn ok" data-a="accept" data-id="${o.id}">接單製作</button><button class="btn no" data-a="cancel" data-id="${o.id}">取消</button>`;
+  else if(o.status==='making')act=`<button class="btn ok" data-a="done" data-id="${o.id}" style="flex-basis:100%">${o.paid?'完成取餐':'取餐・收現金 '+money(o.total)}</button><button class="btn sec" data-a="print" data-id="${o.id}">重印</button>${web?`<button class="btn sec" data-a="noshow" data-id="${o.id}">沒來拿</button><button class="btn no" data-a="cancel" data-id="${o.id}">取消</button>`:`<button class="btn no" data-a="void" data-id="${o.id}">作廢</button>`}`;
+  else if(o.status==='done')act=`<button class="btn sec" data-a="print" data-id="${o.id}">重印</button><button class="btn no" data-a="void" data-id="${o.id}">作廢</button>`;
+  return `<div class="oc ${o.status}"><div class="h"><span class="no">${no}</span><span class="src ${web?'web':''}">${esc(o.source)}</span><span class="muted">${o.cancelKind?KIND[o.cancelKind]:ST[o.status]}・${HK.hm(new Date(o.createdAt))}</span><b style="margin-left:auto">${money(o.total)}</b></div>
+  <div class="who">${esc(o.name||'（未填稱呼）')}${o.phone?'　'+esc(o.phone):''}${web&&o.pickup?`　<span class="muted">取餐：${esc(o.pickup)}</span>`:''}</div>
+  ${dueTag(o)}
+  <ul>${o.lines.map(l=>`<li>${esc(l.label)} × ${l.qty}</li>`).join('')}</ul>
+  ${o.note?`<div class="nt">備註：${esc(o.note)}</div>`:''}
+  ${o.cancelReason?`<div class="cr">原因：${esc(o.cancelReason)}</div>`:''}
+  ${!o.paid&&o.status!=='cancelled'?'<div class="muted">尚未收款（現金到店付款）</div>':''}
+  <div class="act">${act}</div></div>`;
+}
+function renderOrders(){
+  const all=todays().slice().reverse();
+  const f={active:o=>o.status==='pending'||o.status==='making',done:o=>o.status==='done',cancelled:o=>o.status==='cancelled',all:()=>true};
+  const segs=[['active','進行中'],['done','已完成'],['cancelled','已取消'],['all','全部']];
+  $('#oSeg').innerHTML=segs.map(([k,n])=>`<button data-f="${k}" class="${oFilter===k?'cur':''}">${n} ${all.filter(f[k]).length}</button>`).join('');
+  const list=all.filter(f[oFilter]).sort((a,b)=>(b.status==='pending')-(a.status==='pending')||(oFilter==='active'?readyAt(a)-readyAt(b):0));
+  $('#olist').innerHTML=list.length?list.map(orderCard).join(''):'<div class="empty">今天這一類還沒有訂單</div>';
+  $('#oInfo').textContent=`今天共 ${all.length} 筆`;
+}
+$('#oSeg').onclick=e=>{const b=e.target.closest('[data-f]');if(b){oFilter=b.dataset.f;renderOrders()}};
+function act(a,id){
+  const o=HK.Store.orders().find(x=>x.id===id);if(!o)return;
+  if(a==='accept'){const n=HK.updateOrder(id,{status:'making',acceptedAt:Date.now()});toast('已接單，開始製作');printOrder(n)}
+  if(a==='cancel'||a==='void'){
+    cancelId=id;cancelKind=a;const v=a==='void';
+    $('#cancelTitle').textContent=v?'作廢訂單':'取消線上訂單';$('#cancelOk').textContent=v?'確定作廢':'確定取消';
+    $('#cancelWho').textContent=`${no3(o)} ${o.name||''}　${money(o.total)}${v&&o.paid?'，記得把現金退給客人':''}`;
+    $('#cancelTell').textContent=v?'作廢後不算進營業額。':cancelTell(o);
+    $('#reasons').innerHTML=REASONS[a].map(r=>`<button data-r="${r}">${r}</button>`).join('');
+    $('#cancelTxt').value='';$('#cancelOk').disabled=true;$('#closeOv').classList.remove('show');$('#cancelOv').classList.add('show')}
+  if(a==='noshow'){HK.cancelOrder(o,'客人沒來拿','noshow');toast('已標記沒來拿，不算營業額')}
+  if(a==='print')printOrder(o,true);
+  if(a==='done'){HK.updateOrder(id,{status:'done',paid:true,doneAt:Date.now()});toast('已完成')}
+  refresh();
+  if($('#closeOv').classList.contains('show'))renderClose();
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)act(b.dataset.a,b.dataset.id)});
+let cancelKind='cancel';
+const cancelTell=o=>HK.cancelTell?HK.cancelTell(o):`客人的點餐頁會顯示這個原因。LINE 通知還沒接上，請打電話告訴客人：${o.phone||''}`;
+const REASONS={cancel:['品項已售完','目前太忙無法接單','快打烊了來不及做','客人重複下單','聯絡不到客人'],void:['按錯了','客人改變心意','客人要換口味','做壞了']};
+$('#reasons').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;$('#cancelTxt').value=b.dataset.r;$('#cancelOk').disabled=false};
+$('#cancelTxt').oninput=()=>$('#cancelOk').disabled=!$('#cancelTxt').value.trim();
+$('#cancelBack').onclick=()=>{$('#cancelOv').classList.remove('show');cancelId=null;updateBadge()};
+$('#cancelOk').onclick=()=>{const r=$('#cancelTxt').value.trim();if(!r||!cancelId)return;const o=HK.Store.orders().find(x=>x.id===cancelId);if(o)HK.cancelOrder(o,r,cancelKind);$('#cancelOv').classList.remove('show');cancelId=null;toast(cancelKind==='void'?'已作廢，不算進營業額':'訂單已取消');refresh()};
+
+/* ---------- 打烊關帳 ---------- */
+let clD=null;
+$('#closeBtn').onclick=()=>{const c=HK.closing(HK.dateKey());clD={float:c?c.float:'',actual:c?c.actual:''};renderClose();$('#closeOv').classList.add('show')};
+function renderClose(){
+  const all=todays(),open=all.filter(o=>o.status==='pending'||o.status==='making'),rev=HK.summarize(all).rev;
+  $('#closeBody').innerHTML=`<h2>打烊關帳</h2>
+  ${HK.isOpen(S)?lineOn()?'<div class="keep row" style="justify-content:space-between"><b>要提早打烊？先停止線上點餐</b><button class="btn pri" data-shut="1" style="min-height:44px;padding:8px 14px;font-size:15px">今天不再接單</button></div>':'<p class="muted" style="margin:0 0 10px">線上點餐已停止</p>':''}
+  ${open.length?`<div class="keep"><b>還有 ${open.length} 筆沒處理完，先選一下</b></div><div class="sup" style="max-height:34vh;overflow:auto">${open.map(o=>`<div class="sr"><span><b>${no3(o)}</b> ${esc(o.name||'')}　${money(o.total)}${o.paid?'':'（未收款）'}</span><div class="r">${o.status==='pending'?`<button class="btn no" data-a="cancel" data-id="${o.id}" style="min-height:44px;padding:8px 14px;font-size:15px">取消</button>`:`<button class="btn sec" data-a="${o.paid?'void':'noshow'}" data-id="${o.id}" style="min-height:44px;padding:8px 14px;font-size:15px">${o.paid?'作廢':'沒來拿'}</button><button class="btn ok" data-a="done" data-id="${o.id}" style="min-height:44px;padding:8px 14px;font-size:15px">${o.paid?'已取餐':'已取餐收現'}</button>`}</div></div>`).join('')}</div>${open.filter(o=>o.status==='making'&&o.paid).length>1?'<button class="btn sec" data-alldone="1">已付款的全部算取餐完成</button>':''}`:''}
+  <div class="cl"><div class="f"><label for="clF">開店時的零用金</label><input id="clF" type="number" inputmode="numeric" min="0" value="${esc(clD.float)}" placeholder="例：2000"></div><div class="f"><label for="clA">現在錢箱裡的現金</label><input id="clA" type="number" inputmode="numeric" min="0" value="${esc(clD.actual)}" placeholder="數完填這裡"></div></div>
+  <div class="diff" id="clDiff"></div>
+  <div class="two"><button class="btn sec" data-x="1">返回</button><button class="btn pri" data-ok="1">完成關帳</button></div>`;
+  $('#closeBody').dataset.rev=rev;diffClose();
+}
+function diffClose(){
+  const rev=+$('#closeBody').dataset.rev,f=+clD.float||0,has=clD.actual!=='',d=+clD.actual-f-rev,open=todays().some(o=>o.status==='pending'||o.status==='making');
+  $('#clDiff').className='diff'+(has?d?' bad':' good':'');
+  $('#clDiff').innerHTML=`<div><span>零用金＋今日營業額</span><b>${money(f)}＋${money(rev)}＝${money(f+rev)}</b></div><div class="d"><span>${has?d?d>0?'多了':'少了':'剛好':'填好現金就會算'}</span><span>${has&&d?money(Math.abs(d)):''}</span></div>`;
+  $('#closeBody [data-ok]').disabled=!has||open;
+}
+$('#closeOv').oninput=e=>{if(e.target.id==='clF')clD.float=e.target.value;if(e.target.id==='clA')clD.actual=e.target.value;diffClose()};
+$('#closeOv').addEventListener('click',e=>{
+  if(e.target.closest('[data-x]'))$('#closeOv').classList.remove('show');
+  if(e.target.closest('[data-shut]')){HK.saveToday({...HK.today(),closed:true});refresh();renderClose();toast('今天不再接線上訂單，明天自動恢復')}
+  if(e.target.closest('[data-alldone]')){todays().filter(o=>o.status==='making'&&o.paid).forEach(o=>HK.updateOrder(o.id,{status:'done',doneAt:Date.now()}));refresh();renderClose()}
+  if(e.target.closest('[data-ok]')){const rev=+$('#closeBody').dataset.rev,f=+clD.float||0,a=+clD.actual;if(!HK.saveClosing(HK.dateKey(),{float:f,actual:a,rev,diff:a-f-rev,at:HK.hm(HK.now())})){toast('關帳沒有存成功，請再按一次');return}HK.saveToday({...HK.today(),closed:true});$('#closeOv').classList.remove('show');toast('關帳完成，今天辛苦了！');renderSales()}
+});
+
+/* ---------- 新訂單提示 ---------- */
+const BELL='<svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22a2.5 2.5 0 0 0 2.5-2.5h-5A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.8V3a1.5 1.5 0 0 0-3 0v1.2A7 7 0 0 0 5 11v5l-2 2v1h18v-1Z"/></svg>';
+function showAlert(pend){
+  const ov=$('#alertOv');
+  if(!pend.length||Date.now()<snoozeUntil||$('#cancelOv').classList.contains('show')){ov.classList.remove('show');return}
+  const o=pend[0];
+  const k=o.id+'|'+pend.length;
+  if(ov.classList.contains('show')&&showAlert.k===k)return;
+  showAlert.k=k;
+  $('#alertBody').innerHTML=`<div class="bell">${BELL}新的線上訂單！</div>${orderCard(o).replace('<div class="act">',`<div class="act"><button class="btn sec" data-snooze="1">稍後處理</button>`)}${pend.length>1?`<div class="muted">還有 ${pend.length-1} 筆等待確認</div>`:''}`;
+  ov.classList.add('show');
+}
+$('#alertOv').addEventListener('click',e=>{if(e.target.closest('[data-snooze]')){snoozeUntil=Date.now()+60000;$('#alertOv').classList.remove('show')}});
+let actx=null;
+function unlockAudio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume();$('#unlock').style.display='none'}catch(e){}}
+document.addEventListener('pointerdown',unlockAudio,{once:false});
+$('#unlock').onclick=()=>{unlockAudio();chime()};
+function tone(f,t0,d){const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(0.6,t0+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t0+d);o.connect(g).connect(actx.destination);o.start(t0);o.stop(t0+d+0.05)}
+function chime(){if(!actx||actx.state!=='running')return;const t=actx.currentTime;tone(1047,t,.35);tone(784,t+.35,.35);tone(1047,t+.7,.35);tone(784,t+1.05,.5)}
+setInterval(()=>{if(Date.now()<snoozeUntil)return;if(todays().some(o=>o.status==='pending'))chime()},3000);
+let lastPend=0;
+function checkNew(){const n=todays().filter(o=>o.status==='pending').length;if(n>lastPend){snoozeUntil=0;chime();try{navigator.vibrate&&navigator.vibrate([300,100,300])}catch(e){}}lastPend=n}
+
+/* ---------- 營業額 ---------- */
+// day=單日、d30=最近 30 天（每天一根）、m3／m12=最近 3／12 個月（每月一根）、month=點進某個月（每天一根）
+let sMode='day',sMonth='',sPrev=[];
+const SMODES=[['day','單日'],['d30','最近一個月'],['m3','最近三個月'],['m12','最近一年']];
+const mLabel=k=>`${+k.slice(0,4)} 年 ${+k.slice(5,7)} 月`;
+function goSales(m,o={}){if(o.drill)sPrev.push([sMode,sMonth,$('#sDate').value]);else if(!o.back)sPrev=[];sMode=m;if(o.month)sMonth=o.month;if(o.date)$('#sDate').value=o.date;renderSales();$('#sales').scrollTop=0}
+// 這個檢視的起訖日，和每一根長條代表的期間
+function salesRange(){
+  const now=HK.now(),today=HK.dateKey(now),bars=[];
+  const daily=(a,b)=>{for(let d=a;d<=b;d=HK.addDays(d,1)){const k=HK.dateKey(d);bars.push({key:k,from:k,to:k,day:d.getDate(),mon:d.getMonth()+1})}};
+  if(sMode==='day'){const k=$('#sDate').value||today;return{from:k,to:k,bars,title:k===today?'今日':k}}
+  if(sMode==='d30'){daily(HK.addDays(now,-29),HK.addDays(now,0));return{from:bars[0].key,to:today,bars,title:'最近 30 天'}}
+  if(sMode==='month'){const [y,m]=sMonth.split('-').map(Number);daily(new Date(y,m-1,1),new Date(y,m,0));return{from:bars[0].key,to:bars.at(-1).key,bars,title:mLabel(sMonth)}}
+  const n=sMode==='m3'?3:12;
+  for(let i=n-1;i>=0;i--){const a=new Date(now.getFullYear(),now.getMonth()-i,1),k=HK.dateKey(a);bars.push({key:k.slice(0,7),from:k,to:HK.dateKey(new Date(a.getFullYear(),a.getMonth()+1,0)),mon:a.getMonth()+1,year:a.getFullYear(),now:!i})}
+  return{from:bars[0].from,to:bars.at(-1).to,bars,title:n===3?'最近三個月':'最近一年',monthly:true};
+}
+function salesChart(R,days){
+  R.bars.forEach(b=>b.sum=HK.mergeDays(Object.keys(days).filter(k=>k>=b.from&&k<=b.to).map(k=>days[k])));
+  const top=Math.max(...R.bars.map(b=>b.sum.rev)),mx=Math.max(1,top);
+  return `<div class="vb">${R.bars.map((b,i)=>{
+    const v=b.sum.rev,name=R.monthly?mLabel(b.key):`${b.mon}/${b.day}`;
+    const lab=R.monthly?(i===0||b.mon===1?`${b.year}/${b.mon}`:`${b.mon}月`):(i===0||b.day===1?`${b.mon}/${b.day}`:(b.day%5===0&&b.day<30&&i>1?b.day:''));
+    return `<button data-bar="${b.key}" title="${name}　${money(v)}" aria-label="${name} 營業額 ${money(v)}">${v&&(R.monthly||v===top)?`<b>${money(v)}</b>`:''}<i style="height:${v?Math.max(1,v/mx*88):0}%"></i><em>${lab}</em></button>`}).join('')}</div>`;
+}
+function renderSales(){
+  const R=salesRange(),days=HK.Store.days(R.from,R.to),T=HK.mergeDays(Object.values(days)),day=sMode==='day';
+  $('#sSeg').innerHTML=SMODES.map(([k,n])=>`<button data-m="${k}" class="${sMode===k?'cur':''}">${n}</button>`).join('');
+  $('#sDate').hidden=!day;
+  const pv=sPrev.at(-1);$('#sBack').hidden=!pv;if(pv)$('#sBack').textContent='← 回'+(pv[0]==='month'?mLabel(pv[1]):SMODES.find(x=>x[0]===pv[0])[1]);
+  const rows=Object.entries(T.items).sort((a,b)=>b[1][0]-a[1][0]);
+  const openDays=Object.values(days).filter(d=>d.count).length;
+  const kpis=`<div class="kpis">
+   <div class="kpi big"><div>${R.title} 營業額</div><div class="v">${money(T.rev)}</div></div>
+   <div class="kpi"><div class="muted">訂單數</div><div class="v">${T.count.toLocaleString('zh-TW')}</div><div class="muted">取消和作廢 ${T.cx.length} 筆</div></div>
+   ${day?`<div class="kpi"><div class="muted">賣出顆數</div><div class="v">${T.qty}</div></div>`:`<div class="kpi"><div class="muted">平均每個營業日</div><div class="v">${money(openDays?Math.round(T.rev/openDays):0)}</div><div class="muted">有營業額的 ${openDays} 天</div></div>`}
+   <div class="kpi"><div class="muted">來源</div><div class="v" style="font-size:22px">現場 ${money(T.walk)}<br>線上 ${money(T.rev-T.walk)}</div>${T.unpaid?`<div class="muted">另有未取餐 ${money(T.unpaid)}</div>`:''}</div>
+  </div>`;
+  const items=`<div class="box"><h3>品項排行<small>賣最多的在最上面</small></h3>${rows.length?`<table><thead><tr><th>品項</th><th class="r">顆數</th><th class="r">金額</th></tr></thead><tbody>${rows.map(([n,x])=>`<tr><td class="rk">${esc(n)}<i style="width:${x[0]/rows[0][1][0]*100}%"></i></td><td class="r">${x[0].toLocaleString('zh-TW')}</td><td class="r">${money(x[1])}</td></tr>`).join('')}<tr><td><b>合計</b></td><td class="r"><b>${T.qty.toLocaleString('zh-TW')}</b></td><td class="r"><b>${money(T.rev)}</b></td></tr></tbody></table>`:`<div class="empty">${day?'這天':'這段期間'}還沒有營業紀錄</div>`}</div>`;
+  const cl=day&&HK.closing(R.from);
+  const clBox=cl?`<div class="box" style="margin-bottom:16px"><h3>關帳結果<small>${esc(cl.at)} 完成</small></h3><div class="hb" style="grid-template-columns:repeat(4,1fr)"><span>零用金 <b>${money(cl.float)}</b></span><span>營業額 <b>${money(cl.rev)}</b></span><span>實際現金 <b>${money(cl.actual)}</b></span><b style="color:var(${cl.diff?'--warn':'--ok'})">${cl.diff?(cl.diff>0?'多 ':'少 ')+money(Math.abs(cl.diff)):'剛好，沒有差'}</b></div>${cl.rev!==T.rev?'<div class="muted">關帳後營業額有變動，請再關帳一次。</div>':''}</div>`:'';
+  $('#closeBtn').hidden=!day||R.from!==HK.dateKey();
+  let html;
+  if(day){
+    const hours={};for(let h=HK.toMin(S.open)/60|0;h<Math.ceil(HK.toMin(S.close)/60);h++)hours[h]=0;
+    Object.assign(hours,T.hours);const mx=Math.max(1,...Object.values(hours));
+    html=kpis+clBox+`<div class="cols">${items}
+  <div class="box"><h3>各時段營業額</h3>${Object.entries(hours).map(([h,v])=>`<div class="hb"><span>${h}:00</span><i style="width:${v/mx*100}%"></i><span style="text-align:right">${money(v)}</span></div>`).join('')}
+  ${T.cx.length?`<h3 style="margin-top:16px">取消、作廢紀錄</h3>${T.cx.map(([no,name,total,why])=>`<div class="muted">${typeof no==='number'?String(no).padStart(3,'0'):esc(no)} ${esc(name)} ${money(total)}：${esc(why)}</div>`).join('')}`:''}</div></div>`;
+  }else{
+    const chart=salesChart(R,days);
+    const list=R.bars.filter(b=>R.monthly||b.sum.count).slice().reverse();
+    html=kpis+`<div class="cols1"><div class="box"><h3>${R.monthly?'每月':'每日'}營業額<small>點長條看${R.monthly?'那個月的每一天':'當天明細'}</small></h3>${chart}</div>
+  <div class="cols">${items}<div class="box"><h3>${R.monthly?'各月金額':'各日金額'}</h3>${list.length?`<table><thead><tr><th>${R.monthly?'月份':'日期'}</th><th class="r">訂單</th><th class="r">營業額</th></tr></thead><tbody>${list.map(b=>`<tr><td>${R.monthly?mLabel(b.key)+(b.now?'（至今）':''):`${b.mon}/${b.day}`}</td><td class="r">${b.sum.count.toLocaleString('zh-TW')}</td><td class="r">${money(b.sum.rev)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">這段期間還沒有營業紀錄</div>'}</div></div></div>`;
+  }
+  if(renderSales.last!==html){renderSales.last=html;$('#sales').innerHTML=html}
+}
+$('#sSeg').onclick=e=>{const b=e.target.closest('[data-m]');if(b)goSales(b.dataset.m,b.dataset.m==='day'?{date:HK.dateKey()}:{})};
+$('#sBack').onclick=()=>{const p=sPrev.pop();if(p)goSales(p[0],{back:true,month:p[1],date:p[2]})};
+$('#sales').onclick=e=>{const b=e.target.closest('[data-bar]');if(!b)return;const k=b.dataset.bar;k.length===7?goSales('month',{drill:true,month:k}):goSales('day',{drill:true,date:k})};
+$('#sDate').onchange=()=>{sPrev=[];renderSales()};
+
+/* ---------- 設定 ---------- */
+function renderSet(){
+  $('#hOpen').value=S.open;$('#hClose').value=S.close;
+  $('#autoPrint').checked=!!S.autoPrint;$('#lastOnline').value=S.lastOnline;$('#pinTxt').textContent=S.pin?'已設定':'';
+  renderChecks();
+  renderPrinter();
+  $('#mt').innerHTML=S.menu.map((m,i)=>`<tr><td><input type="checkbox" data-i="${i}" data-f="active" ${m.active?'checked':''}></td><td><input data-i="${i}" data-f="name" value="${esc(m.name)}">${m.options?`<div class="muted">${esc(m.options.join(' / '))}</div>`:''}</td><td><input data-i="${i}" data-f="tag" value="${esc(m.tag)}" style="width:64px"></td><td><input type="number" data-i="${i}" data-f="price" value="${m.price}"></td><td>${m.series==='cake'?`<input type="number" data-i="${i}" data-f="bundlePrice" value="${m.bundlePrice||''}" placeholder="—">`:''}</td></tr>`).join('');
+}
+$('#mt').onchange=e=>{const t=e.target,i=+t.dataset.i,f=t.dataset.f;if(isNaN(i))return;const m=S.menu[i];
+  if(f==='active')m.active=t.checked;else if(f==='price')m.price=Math.max(0,+t.value||0);else if(f==='bundlePrice'){const v=+t.value||0;if(v){m.bundleN=6;m.bundlePrice=v}else{delete m.bundleN;delete m.bundlePrice}}else m[f]=t.value.trim()||m[f];
+  saveS();renderMenu();renderCart();toast('菜單已更新')};
+$('#hOpen').onchange=$('#hClose').onchange=()=>{S.open=$('#hOpen').value||'12:00';S.close=$('#hClose').value||'19:00';saveS();tick();toast('營業時間已更新')};
+$('#autoPrint').onchange=()=>{S.autoPrint=$('#autoPrint').checked;saveS()};
+// 每一項：[狀態 ok/bad/空白, 標題, 說明]
+const checks=()=>{const u=HK.usage(),net=navigator.onLine;return[
+  [net?'ok':'bad','網路',net?'已連線':'沒有網路，現場照常點餐，線上訂單收不到'],
+  [hasPrinter()?'ok':'','出單機',hasPrinter()?`已設定 ${S.eposHost}，請按「預覽・試印」確認`:'還沒設定'],
+  [actx&&actx.state==='running'?'ok':'','提示音',actx&&actx.state==='running'?'已啟用':'點一下畫面就會啟用'],
+  [u<.7?'ok':'bad','儲存空間',`用了 ${Math.max(1,Math.round(u*100))}%。快滿時會自動把舊訂單收成每日統計，不會影響結帳`],
+  ['','每日備份',HK.Store.cloud?'還沒接上':'接上雲端後才會開始']]};
+function renderChecks(){$('#checks').innerHTML=(HK.checks?HK.checks(checks()):checks()).map(([k,t,d])=>`<div class="ck ${k}"><i></i><div><b>${t}</b><br><span>${esc(d)}</span></div></div>`).join('')}
+$('#soundTest').onclick=()=>{unlockAudio();chime();setTimeout(renderChecks,200)};
+$('#lastOnline').onchange=()=>{S.lastOnline=Math.min(180,Math.max(0,+$('#lastOnline').value||0));saveS();renderSet()};
+$('#pinSave').onclick=()=>{const v=$('#pinSet').value.trim();if(v&&!/^\d{4,8}$/.test(v)){toast('請輸入 4 到 8 個數字');return}S.pin=v;bossUntil=Date.now()+3e5;saveS();$('#pinSet').value='';renderSet();toast(v?'老闆密碼已設定':'已取消老闆密碼')};
+function renderPrinter(){
+  if(document.activeElement!==$('#pHost'))$('#pHost').value=S.eposHost||'';
+  const t=$('#certTxt'),h=HKPrint.cleanHost(S.eposHost);t.textContent='';
+  if(!h){t.textContent='IP 會印在出單機的狀態單上。';return}
+  if(location.protocol!=='https:')return;
+  const a=document.createElement('a');a.href=HKPrint.baseUrl(h)+'/';a.target='_blank';a.rel='noopener';a.textContent='打開出單機的設定頁';a.style.cssText='color:var(--brand);font-weight:700';
+  t.append('第一次使用要先讓 iPad 信任出單機的憑證（說明書有步驟）。',a,'，沒有出現警告就代表設定好了。');
+}
+$('#pHost').onchange=()=>{S.eposHost=HKPrint.cleanHost($('#pHost').value);$('#pHost').value=S.eposHost;saveS();renderPrinter();toast('出單機設定已儲存')};
+function sampleOrder(){return {no:0,name:'黃小姐',source:'現場',createdAt:HK.now().getTime(),pickup:'現場',note:'測試',total:225,paid:true,lines:[{label:'經典雞蛋燒（蛋黃全熟）',qty:3,amount:120},{label:'經典雞蛋燒（蛋黃半熟）',qty:2,amount:80},{label:'濃郁卡士達（甜）',qty:1,amount:25}]}}
+$('#resetMenu').onclick=()=>{S.menu=HK.DEFAULT_MENU.map(x=>({...x}));saveS();renderSet();renderMenu();toast('已恢復原始菜單')};
+$('#testPrint').onclick=()=>printOrder(sampleOrder(),true);
+const FAKE=[['陳先生','0912-345-678','盡快'],['林小姐','0988-111-222','15:30'],['王太太','0922-333-444','17:00']];
+$('#fakeOrder').onclick=()=>{
+  const [name,phone,pickup]=FAKE[Math.random()*FAKE.length|0];
+  const m=S.menu.filter(x=>x.active);
+  const pick=[m[0],m[3]].filter(Boolean);
+  const lines=pick.map((it,i)=>({itemId:it.id,opt:it.options?it.options[1]:'',label:HK.itemLabel(it,it.options?it.options[1]:''),qty:i?6:2,unit:it.price,amount:HK.lineAmount(it,i?6:2)}));
+  HK.addOrder({createdAt:HK.now().getTime(),source:'線上',name,phone,note:'到了會打電話',pickup,lines,total:HK.totalAmt(lines),status:'pending',paid:false}).then(refresh,e=>toast(e.message));
+};
+
+/* ---------- 啟動 ---------- */
+function refresh(){HK.Store.tick();S=HK.Store.settings();
+  if(HK.Store.cloud&&HK.Store.user()&&HK.Store.ready()&&!HK.Store.hasShop())HK.Store.saveSettings(S);renderOnline();renderMenu();checkNew();updateBadge();if($('#v-orders').classList.contains('cur'))renderOrders();if($('#v-sales').classList.contains('cur'))renderSales()}
+HK.Store.onChange(refresh);
+window.addEventListener('hk-error',e=>toast(e.detail));
+HK.Store.onAuth(u=>{
+  const need=HK.Store.cloud&&!u;
+  $('#loginOv').classList.toggle('show',need);
+  $('#cloudTxt').textContent=HK.Store.cloud?(u?`雲端同步中（${u.email}）`:'尚未登入'):'離線模式：資料只存在這台裝置';
+  $('#logoutBtn').hidden=!(HK.Store.cloud&&u);
+});
+$('#loginForm').onsubmit=async e=>{e.preventDefault();$('#lgErr').textContent='';try{await HK.Store.signIn($('#lgEmail').value.trim(),$('#lgPw').value)}catch(err){$('#lgErr').textContent='登入失敗，請檢查 Email 和密碼'}};
+$('#logoutBtn').onclick=()=>HK.Store.signOut();
+setInterval(refresh,4000);
+setInterval(tick,15000);
+let wl=null;async function wake(){try{wl=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wake()});
+wake();
+$('#sDate').value=HK.dateKey();
+HK.pos={go,openSup,openStop,refresh,toast,close:()=>$('#closeBtn').onclick()};
+tick();renderOnline();renderMenu();renderCart();lastPend=todays().filter(o=>o.status==='pending').length;updateBadge();
+}
+</script>
+</body>
+</html>

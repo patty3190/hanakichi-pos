@@ -30,6 +30,7 @@ header{display:flex;align-items:center;gap:16px;padding:0 18px;background:var(--
 .clock{font-size:15px;opacity:.95;white-space:nowrap}
 .chip{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700;background:#fff3;margin-left:6px}
 .chip.on{background:#fff;color:var(--ok)}
+#openChip{min-height:44px;border-radius:12px;padding:4px 14px;font-size:15px;color:#fff;white-space:nowrap;display:inline-flex;align-items:center;gap:7px;vertical-align:middle}#openChip.on{color:var(--ok)}#openChip i{width:9px;height:9px;border-radius:50%;background:currentColor}#openChip small{font-size:13px;color:inherit;border-left:1.5px solid;padding-left:8px;line-height:1.1}#openChip.on small{color:var(--brand)}
 nav{display:flex;gap:6px;margin-left:auto;background:#0002;padding:5px;border-radius:14px}
 nav button{padding:9px 18px;border-radius:10px;font-weight:700;color:#fff;position:relative;min-height:44px}
 nav button.cur{background:#fff;color:var(--brand)}
@@ -207,7 +208,9 @@ td.r,th.r{text-align:right}
 @keyframes flash2{50%{background:#ffb347}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-width:1100px){#v-order{grid-template-columns:minmax(0,1fr) 350px}header{gap:10px;padding:0 12px}.brand{font-size:22px;letter-spacing:1px}nav button{padding:9px 13px}.grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}}
-@media (max-width:900px){.clock{display:none}#v-order{grid-template-columns:minmax(0,1fr) 310px}.sets,.cols{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:1240px){#clock{display:none}.chip{margin-left:0}}
+@media (max-width:900px){#v-order{grid-template-columns:minmax(0,1fr) 310px}.sets,.cols{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:800px){#openChip{padding:4px 10px}#openChip small{display:none}}
 @media (max-width:700px){.app{grid-template-rows:auto minmax(0,1fr)}header{flex-wrap:wrap;padding:8px 12px;gap:8px}.toggle{margin-left:auto;font-size:14px}nav{order:3;width:100%;margin:0}nav button{flex:1;padding:9px 4px;white-space:nowrap}
 #v-order.cur{display:flex;flex-direction:column}#v-order .menu{flex:1;min-height:0;padding:12px 12px 20px}#v-order .cart{flex:none;max-height:58%;border-left:0;border-top:1.5px solid var(--line)}.lines{max-height:30vh}.cart .top{grid-template-columns:1fr 1fr;padding:8px 12px 4px}.cart .empty{display:none}.cart .foot{padding:8px 12px 12px;gap:6px}
 .grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}.ov{padding:10px}.bar{flex-wrap:wrap}.seg{flex-wrap:wrap}.box{overflow-x:auto}}
@@ -217,7 +220,7 @@ td.r,th.r{text-align:right}
 <div class="app">
   <header>
     <div class="brand">花吉雞蛋糕</div>
-    <div class="clock"><span id="clock"></span><span id="openChip" class="chip"></span></div>
+    <div class="clock"><span id="clock"></span><button id="openChip" class="chip"><i></i><span id="openTxt"></span><small id="openAct"></small></button></div>
     <nav id="nav">
       <button data-v="order" class="cur">點餐</button>
       <button data-v="orders">訂單<span id="badge" class="badge" hidden></span></button>
@@ -358,15 +361,16 @@ function view(v){document.querySelectorAll('#nav button').forEach(b=>b.classList
 let bossUntil=0,pinGo=null;
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)};
 // 營業額和設定要老闆密碼（有設定才會問），輸入一次 5 分鐘內有效
-function go(v){if(S.pin&&(v==='sales'||v==='set')&&Date.now()>bossUntil){pinGo=v;$('#pinIn').value='';$('#pinErr').textContent='';$('#pinOv').classList.add('show');$('#pinIn').focus();return}view(v)}
-$('#pinForm').onsubmit=e=>{e.preventDefault();if($('#pinIn').value!==S.pin){$('#pinErr').textContent='密碼不對，請再試一次';$('#pinIn').value='';return}bossUntil=Date.now()+3e5;$('#pinOv').classList.remove('show');view(pinGo)};
+function go(v){if(S.pin&&(v==='sales'||v==='set'||v==='close')&&Date.now()>bossUntil){pinGo=v;$('#pinIn').value='';$('#pinErr').textContent='';$('#pinOv').classList.add('show');$('#pinIn').focus();return}show(v)}
+function show(v){if(v==='close'){view('sales');openClose()}else view(v)}
+$('#pinForm').onsubmit=e=>{e.preventDefault();if($('#pinIn').value!==S.pin){$('#pinErr').textContent='密碼不對，請再試一次';$('#pinIn').value='';return}bossUntil=Date.now()+3e5;$('#pinOv').classList.remove('show');show(pinGo)};
 $('#pinBack').onclick=()=>$('#pinOv').classList.remove('show');
 
 function tick(){
   const d=HK.now();
   $('#clock').textContent=`${d.getMonth()+1}/${d.getDate()} ${HK.hm(d)}`;
   const open=HK.isOpen(S,d);
-  const c=$('#openChip');const shut=!!HK.today().closed;c.textContent=open?(shut?'今天已打烊':'營業中'):'非營業時間';c.classList.toggle('on',open&&!shut);
+  const c=$('#openChip');const shut=!!HK.today().closed;$('#openTxt').textContent=open?(shut?'今天已打烊':'營業中'):'非營業時間';$('#openAct').textContent=open&&!shut?'按這裡打烊':'關帳';c.classList.toggle('on',open&&!shut);
 }
 const lineOn=()=>!!S.online&&!HK.today().noLine&&!HK.today().closed;
 function renderOnline(){$('#sw').classList.toggle('on',lineOn());tick()}
@@ -565,11 +569,13 @@ $('#cancelOk').onclick=()=>{const r=$('#cancelTxt').value.trim();if(!r||!cancelI
 
 /* ---------- 打烊關帳 ---------- */
 let clD=null;
-$('#closeBtn').onclick=()=>{const c=HK.closing(HK.dateKey());clD={float:c?c.float:'',actual:c?c.actual:''};renderClose();$('#closeOv').classList.add('show')};
+function openClose(){const c=HK.closing(HK.dateKey());clD={float:c?c.float:'',actual:c?c.actual:''};renderClose();$('#closeOv').classList.add('show')}
+$('#closeBtn').onclick=openClose;
+$('#openChip').onclick=()=>go('close');
 function renderClose(){
   const all=todays(),open=all.filter(o=>o.status==='pending'||o.status==='making'),rev=HK.summarize(all).rev;
   $('#closeBody').innerHTML=`<h2>打烊關帳</h2>
-  ${HK.isOpen(S)?lineOn()?'<div class="keep row" style="justify-content:space-between"><b>要提早打烊？先停止線上點餐</b><button class="btn pri" data-shut="1" style="min-height:44px;padding:8px 14px;font-size:15px">今天不再接單</button></div>':'<p class="muted" style="margin:0 0 10px">線上點餐已停止</p>':''}
+  ${HK.isOpen(S)?lineOn()?'<div class="keep row" style="justify-content:space-between"><b>要提早打烊？先停止線上點餐</b><button class="btn pri" data-shut="1" style="min-height:44px;padding:8px 14px;font-size:15px">今天不再接單</button></div>':`<div class="keep row" style="justify-content:space-between"><b>${HK.today().closed?'今天已打烊，':''}線上點餐已停止</b><button class="btn sec" data-reopen="1" style="min-height:44px;padding:8px 14px;font-size:15px">恢復接單</button></div>`:''}
   ${open.length?`<div class="keep"><b>還有 ${open.length} 筆沒處理完，先選一下</b></div><div class="sup" style="max-height:34vh;overflow:auto">${open.map(o=>`<div class="sr"><span><b>${no3(o)}</b> ${esc(o.name||'')}　${money(o.total)}${o.paid?'':'（未收款）'}</span><div class="r">${o.status==='pending'?`<button class="btn no" data-a="cancel" data-id="${o.id}" style="min-height:44px;padding:8px 14px;font-size:15px">取消</button>`:`<button class="btn sec" data-a="${o.paid?'void':'noshow'}" data-id="${o.id}" style="min-height:44px;padding:8px 14px;font-size:15px">${o.paid?'作廢':'沒來拿'}</button><button class="btn ok" data-a="done" data-id="${o.id}" style="min-height:44px;padding:8px 14px;font-size:15px">${o.paid?'已取餐':'已取餐收現'}</button>`}</div></div>`).join('')}</div>${open.filter(o=>o.status==='making'&&o.paid).length>1?'<button class="btn sec" data-alldone="1">已付款的全部算取餐完成</button>':''}`:''}
   <div class="cl"><div class="f"><label for="clF">開店時的零用金</label><input id="clF" type="number" inputmode="numeric" min="0" value="${esc(clD.float)}" placeholder="例：2000"></div><div class="f"><label for="clA">現在錢箱裡的現金</label><input id="clA" type="number" inputmode="numeric" min="0" value="${esc(clD.actual)}" placeholder="數完填這裡"></div></div>
   <div class="diff" id="clDiff"></div>
@@ -585,6 +591,7 @@ function diffClose(){
 $('#closeOv').oninput=e=>{if(e.target.id==='clF')clD.float=e.target.value;if(e.target.id==='clA')clD.actual=e.target.value;diffClose()};
 $('#closeOv').addEventListener('click',e=>{
   if(e.target.closest('[data-x]'))$('#closeOv').classList.remove('show');
+  if(e.target.closest('[data-reopen]')){$('#onlineBtn').onclick();renderClose()}
   if(e.target.closest('[data-shut]')){HK.saveToday({...HK.today(),closed:true});refresh();renderClose();toast('今天不再接線上訂單，明天自動恢復')}
   if(e.target.closest('[data-alldone]')){todays().filter(o=>o.status==='making'&&o.paid).forEach(o=>HK.updateOrder(o.id,{status:'done',doneAt:Date.now()}));refresh();renderClose()}
   if(e.target.closest('[data-ok]')){const rev=+$('#closeBody').dataset.rev,f=+clD.float||0,a=+clD.actual;if(!HK.saveClosing(HK.dateKey(),{float:f,actual:a,rev,diff:a-f-rev,at:HK.hm(HK.now())})){toast('關帳沒有存成功，請再按一次');return}HK.saveToday({...HK.today(),closed:true});$('#closeOv').classList.remove('show');toast('關帳完成，今天辛苦了！');renderSales()}
@@ -654,7 +661,6 @@ function renderSales(){
   const items=`<div class="box"><h3>品項排行<small>賣最多的在最上面</small></h3>${rows.length?`<table><thead><tr><th>品項</th><th class="r">顆數</th><th class="r">金額</th></tr></thead><tbody>${rows.map(([n,x])=>`<tr><td class="rk">${esc(n)}<i style="width:${x[0]/rows[0][1][0]*100}%"></i></td><td class="r">${x[0].toLocaleString('zh-TW')}</td><td class="r">${money(x[1])}</td></tr>`).join('')}<tr><td><b>合計</b></td><td class="r"><b>${T.qty.toLocaleString('zh-TW')}</b></td><td class="r"><b>${money(T.rev)}</b></td></tr></tbody></table>`:`<div class="empty">${day?'這天':'這段期間'}還沒有營業紀錄</div>`}</div>`;
   const cl=day&&HK.closing(R.from);
   const clBox=cl?`<div class="box" style="margin-bottom:16px"><h3>關帳結果<small>${esc(cl.at)} 完成</small></h3><div class="hb" style="grid-template-columns:repeat(4,1fr)"><span>零用金 <b>${money(cl.float)}</b></span><span>營業額 <b>${money(cl.rev)}</b></span><span>實際現金 <b>${money(cl.actual)}</b></span><b style="color:var(${cl.diff?'--warn':'--ok'})">${cl.diff?(cl.diff>0?'多 ':'少 ')+money(Math.abs(cl.diff)):'剛好，沒有差'}</b></div>${cl.rev!==T.rev?'<div class="muted">關帳後營業額有變動，請再關帳一次。</div>':''}</div>`:'';
-  $('#closeBtn').hidden=!day||R.from!==HK.dateKey();
   let html;
   if(day){
     const hours={};for(let h=HK.toMin(S.open)/60|0;h<Math.ceil(HK.toMin(S.close)/60);h++)hours[h]=0;
@@ -739,7 +745,7 @@ let wl=null;async function wake(){try{wl=await navigator.wakeLock.request('scree
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wake()});
 wake();
 $('#sDate').value=HK.dateKey();
-HK.pos={go,openSup,openStop,refresh,toast,close:()=>$('#closeBtn').onclick()};
+HK.pos={go,openSup,openStop,refresh,toast,close:()=>go('close')};
 tick();renderOnline();renderMenu();renderCart();lastPend=todays().filter(o=>o.status==='pending').length;updateBadge();
 }
 </script>

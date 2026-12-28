@@ -156,6 +156,20 @@ main{overflow:hidden;display:flex;flex-direction:column}
 .bn .tm{font-size:34px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}
 .bn.ready{border:3px solid var(--alert);background:#fff0e8}.bn.ready .tm{color:#c2410c}
 .oc li i{font-style:normal;font-weight:900;background:var(--ink);color:#fff;border-radius:6px;padding:0 6px;margin-right:6px;font-size:14px}
+/* 廚房畫面：網址加 #kitchen，全螢幕大字，只有烘烤順序 */
+#kClock{display:none}
+body.kitchen header,body.kitchen #pendBar,body.kitchen #failBar,body.kitchen .ov:not(#loginOv){display:none!important}
+body.kitchen .app{grid-template-rows:minmax(0,1fr)!important}
+body.kitchen .kt{font-size:30px}body.kitchen #kClock{display:inline;font-size:30px;font-weight:900}
+body.kitchen .bk h3{font-size:24px}
+body.kitchen .bn{grid-template-columns:48px minmax(0,1fr) auto;padding:14px 18px}
+body.kitchen .bn.run{grid-template-columns:minmax(0,1fr)}
+body.kitchen .bn .i{font-size:34px}
+body.kitchen .bn .g{gap:0 18px}body.kitchen .bn .g b{font-size:68px}body.kitchen .bn .g b.lg{font-size:40px}
+body.kitchen .bn .g span{font-size:28px;order:1}body.kitchen .bn .g em{font-size:58px}
+body.kitchen .bn .w,body.kitchen .bn .w+span{font-size:26px}body.kitchen .bn .muted{font-size:18px}
+body.kitchen .bn .tm{font-size:72px}body.kitchen .bn.ready .tm{font-size:46px}
+body.kitchen .bn .bt .btn{font-size:22px;min-height:60px;padding:10px 20px}
 /* 營業額 */
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
 .kpi{background:var(--panel);border:1.5px solid var(--line);border-radius:18px;padding:16px}
@@ -272,7 +286,7 @@ td.r,th.r{text-align:right}
       <div class="scroll"><div class="olist" id="olist"></div></div>
     </section>
     <section id="v-bake" class="view">
-      <div class="bar"><b>先烤什麼</b><span class="muted" id="bakeInfo"></span></div>
+      <div class="bar"><b class="kt">先烤什麼</b><span class="muted" id="bakeInfo"></span><b id="kClock"></b><button class="btn pri" id="kBtn" style="min-height:44px;padding:8px 18px;font-size:16px;margin-left:auto">廚房畫面</button></div>
       <div class="scroll"><div class="bk"><div id="bakeNext"></div><div id="bakeRun"></div></div></div>
     </section>
     <section id="v-sales" class="view">
@@ -620,13 +634,18 @@ function renderBake(){
   const now=HK.now().getTime();bakeP=HKBake.plan(todays(),S,now);
   $('#bakeInfo').textContent=Object.entries(HK.SERIES).map(([k,n])=>{const m=HKBake.machine(S,k);return `${n.replace('系列','')} ${m.n} 台、一次 ${m.cap} 顆`}).join('　');
   const un=Object.entries(bakeP.unset),soon=b=>b.start<=now+3e4;
-  const next=`<h3>接下來照這個順序</h3>${un.length?`<div class="keep" style="margin-bottom:10px"><b>這些還沒填烤幾分鐘，沒有排進來</b><ul>${un.map(([n,q])=>`<li>${esc(n)} × ${q}</li>`).join('')}</ul><button class="btn sec" data-goset="1" style="min-height:44px;padding:8px 14px;font-size:15px;margin-top:8px">去設定填</button></div>`:''}${bakeP.next.map((b,i)=>`<div class="bn${soon(b)?' now':''}"><div class="i">${i+1}</div><div>${bakeItems(b)}<div><span class="w">${soon(b)?'現在放':HK.hm(new Date(b.start))+' 放'}</span>　烤 ${b.mins} 分鐘</div>${bakeWho(b)}</div><div class="bt"><button class="btn ${soon(b)?'ok':'sec'}" data-bk="start" data-n="${i}">開始烤</button><button class="btn sec" data-bk="skip" data-n="${i}">有現成的</button></div></div>`).join('')||(un.length?'':'<div class="empty">目前沒有要烤的，接單後會自動排進來</div>')}`;
-  const run=`<h3>正在烤</h3>${bakeP.run.map(r=>{const d=HKBake.left(r,now)<=0;return `<div class="bn run${d?' ready':''}"><div>${bakeItems(r)}<div class="tm" data-tm="${r.id}"></div>${bakeWho(r)}</div><div class="bt"><button class="btn sec" data-bk="undo" data-id="${r.id}">按錯了</button><button class="btn ${d?'pri':'ok'}" data-bk="out" data-id="${r.id}">出爐</button></div></div>`}).join('')||'<div class="empty">按「開始烤」就會在這裡倒數</div>'}`;
+  const next=`<h3>接下來照這個順序</h3>${un.length?`<div class="keep" style="margin-bottom:10px"><b>這些還沒填烤幾分鐘，沒有排進來</b><ul>${un.map(([n,q])=>`<li>${esc(n)} × ${q}</li>`).join('')}</ul><button class="btn sec" data-goset="1" style="min-height:44px;padding:8px 14px;font-size:15px;margin-top:8px">去設定填</button></div>`:''}${bakeP.next.map((b,i)=>`<div class="bn${soon(b)?' now':''}"><div class="i">${i+1}</div><div>${bakeItems(b)}<div><span class="w">${soon(b)?'現在放':HK.hm(new Date(b.start))+' 放'}</span><span>　烤 ${b.mins} 分鐘</span></div>${bakeWho(b)}</div><div class="bt"><button class="btn ${soon(b)?'ok':'sec'}" data-bk="start" data-n="${i}">開始烤</button><button class="btn sec" data-bk="skip" data-n="${i}">有現成的</button></div></div>`).join('')||(un.length?'':'<div class="empty">目前沒有要烤的，接單後會自動排進來</div>')}`;
+  const run=`<h3>正在烤</h3>${bakeP.run.map(r=>{const d=HKBake.left(r,now)<=0;return `<div class="bn run${d?' ready':''}"><div>${bakeItems(r)}<div class="tm" data-tm="${r.id}"></div>${bakeWho(r)}</div><div class="bt"><button class="btn sec" data-bk="undo" data-id="${r.id}">按錯了</button><button class="btn ${d?'pri':'ok'}" data-bk="out" data-id="${r.id}">烤好了</button></div></div>`}).join('')||'<div class="empty">按「開始烤」就會在這裡倒數</div>'}`;
   // 內容有變才重畫，倒數只改數字，按鈕才不會點到一半消失
   if(renderBake.a!==next){renderBake.a=next;$('#bakeNext').innerHTML=next}
   if(renderBake.b!==run){renderBake.b=run;$('#bakeRun').innerHTML=run}
   document.querySelectorAll('[data-tm]').forEach(e=>{const r=bakeP.run.find(x=>x.id===e.dataset.tm);if(!r)return;const s=Math.ceil(HKBake.left(r,now)/1000);e.textContent=s<=0?'可以出爐了':`${s/60|0}:${String(s%60).padStart(2,'0')}`});
 }
+// 廚房用的裝置直接開 #kitchen。線上訂單的提示和聲音留給櫃台
+const isKitchen=()=>location.hash==='#kitchen';
+function kitchen(){const on=isKitchen();document.body.classList.toggle('kitchen',on);$('#kBtn').textContent=on?'離開廚房畫面':'廚房畫面';if(on)view('bake');updateBadge()}
+$('#kBtn').onclick=()=>{location.hash=isKitchen()?'':'kitchen';kitchen()};
+window.addEventListener('hashchange',kitchen);
 document.querySelector('#v-bake').onclick=e=>{
   if(e.target.closest('[data-goset]')){go('set');return}
   const b=e.target.closest('[data-bk]');if(!b)return;const k=b.dataset.bk,x=bakeP.next[+b.dataset.n];let ok=true;
@@ -642,6 +661,7 @@ function bakeTick(){
   const now=HK.now().getTime(),ready=HKBake.running().filter(r=>HKBake.left(r,now)<=0),b=$('#bakeBadge');
   b.hidden=!ready.length;b.textContent=ready.length;
   for(const r of ready)if(!bakeRang[r.id]){bakeRang[r.id]=1;bakeChime();toast(`${groupsOf(r).map(p=>p.code||p.name).join('、')} 可以出爐了`)}
+  $('#kClock').textContent=HK.hm(HK.now());
   if($('#v-bake').classList.contains('cur'))renderBake();
 }
 function bakeChime(){if(!actx||actx.state!=='running')return;const t=actx.currentTime;[0,.25,.5].forEach(d=>tone(1319,t+d,.2))}
@@ -710,7 +730,7 @@ $('#closeOv').addEventListener('click',e=>{
 const BELL='<svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22a2.5 2.5 0 0 0 2.5-2.5h-5A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.8V3a1.5 1.5 0 0 0-3 0v1.2A7 7 0 0 0 5 11v5l-2 2v1h18v-1Z"/></svg>';
 function showAlert(pend){
   const ov=$('#alertOv');
-  if(!pend.length||Date.now()<snoozeUntil||$('#cancelOv').classList.contains('show')||$('#noteOv').classList.contains('show')){ov.classList.remove('show');return}
+  if(!pend.length||isKitchen()||Date.now()<snoozeUntil||$('#cancelOv').classList.contains('show')||$('#noteOv').classList.contains('show')){ov.classList.remove('show');return}
   const o=pend[0];
   const k=o.id+'|'+pend.length;
   if(ov.classList.contains('show')&&showAlert.k===k)return;
@@ -725,9 +745,9 @@ document.addEventListener('pointerdown',unlockAudio,{once:false});
 $('#unlock').onclick=()=>{unlockAudio();chime()};
 function tone(f,t0,d){const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(0.6,t0+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t0+d);o.connect(g).connect(actx.destination);o.start(t0);o.stop(t0+d+0.05)}
 function chime(){if(!actx||actx.state!=='running')return;const t=actx.currentTime;tone(1047,t,.35);tone(784,t+.35,.35);tone(1047,t+.7,.35);tone(784,t+1.05,.5)}
-setInterval(()=>{if(Date.now()<snoozeUntil)return;if(todays().some(o=>o.status==='pending'))chime()},3000);
+setInterval(()=>{if(isKitchen()||Date.now()<snoozeUntil)return;if(todays().some(o=>o.status==='pending'))chime()},3000);
 let lastPend=0;
-function checkNew(){const n=todays().filter(o=>o.status==='pending').length;if(n>lastPend){snoozeUntil=0;chime();try{navigator.vibrate&&navigator.vibrate([300,100,300])}catch(e){}}lastPend=n}
+function checkNew(){const n=todays().filter(o=>o.status==='pending').length;if(n>lastPend&&!isKitchen()){snoozeUntil=0;chime();try{navigator.vibrate&&navigator.vibrate([300,100,300])}catch(e){}}lastPend=n}
 
 /* ---------- 營業額 ---------- */
 // day=單日、d30=最近 30 天（每天一根）、m3／m12=最近 3／12 個月（每月一根）、month=點進某個月（每天一根）
@@ -860,8 +880,8 @@ let wl=null;async function wake(){try{wl=await navigator.wakeLock.request('scree
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wake()});
 wake();
 $('#sDate').value=HK.dateKey();
-HK.pos={go,openSup,openStop,refresh,toast,close:()=>go('close')};
-tick();renderOnline();renderMenu();renderCart();lastPend=todays().filter(o=>o.status==='pending').length;updateBadge();
+HK.pos={kitchen(){location.hash='kitchen';kitchen()},go,openSup,openStop,refresh,toast,close:()=>go('close')};
+tick();renderOnline();renderMenu();renderCart();lastPend=todays().filter(o=>o.status==='pending').length;updateBadge();if(isKitchen())kitchen();
 }
 </script>
 </body>

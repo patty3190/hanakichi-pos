@@ -65,6 +65,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     const $ = s => document.querySelector(s), esc = HK.esc;
     document.head.insertAdjacentHTML('beforeend', `<style>
+body.kitchen .tb,body.kitchen .phone{display:none!important}
 .app{grid-template-rows:auto 68px minmax(0,1fr)}
 .tb{background:var(--ink);color:#fff;display:flex;align-items:center;gap:10px;padding:5px 18px;font-size:14px}
 .tb span{flex:1}.tb button{background:#fff;color:var(--ink);font-weight:900;border-radius:9px;padding:6px 14px;min-height:36px}
@@ -97,14 +98,14 @@
     $('.app').insertAdjacentHTML('afterbegin', `<div class="tb"><span>試用版：資料只存在這台裝置。雲端、LINE、備份、出單機都是示範${fakeTime ? '，時間當作下午 3 點' : ''}。</span><button id="gBtn">可以試什麼</button><button class="ph" id="pBtn">客人的手機</button></div>`);
     $('#v-sales .bar').insertAdjacentHTML('beforeend', '<span style="flex-basis:100%;color:var(--warn);font-weight:700;font-size:14px">今天以前都是示範數字，不是店裡的真實營業額</span>');
     const demoTag = '<span style="color:var(--warn);font-weight:700;font-size:14px">代號、烤幾分鐘、機器數量都是示範數字，不是店裡的真實資料</span>';
-    $('#v-bake .bar').insertAdjacentHTML('beforeend', demoTag); $('#mt').closest('.box').querySelector('p').insertAdjacentHTML('afterend', demoTag);
+    $('#v-bake .bar').insertAdjacentHTML('beforeend', demoTag + '<span style="color:var(--warn);font-weight:700;font-size:14px;flex-basis:100%">現在只看得到這台裝置自己的訂單。櫃台和廚房用兩台裝置同步，要等雲端接上</span>'); $('#mt').closest('.box').querySelector('p').insertAdjacentHTML('afterend', demoTag);
     document.body.insertAdjacentHTML('beforeend', `<div class="phone" id="phone" role="dialog" aria-label="示範：客人的手機"><div class="scr">
 <div class="ltop"><b>花吉雞蛋糕</b><button data-ph="close">收起</button></div>
 <div class="chat" id="chat"></div><button class="rich" data-ph="web">線上點餐</button>
 <div class="pweb" id="web"><div class="ltop"><button data-ph="chat">‹ LINE</button><b style="text-align:center">線上點餐</b><button data-ph="close">收起</button></div><div class="wbody"><div id="ordHost"></div></div></div></div></div>
 <div class="ov" id="gOv"><div class="dlg" style="width:min(720px,100%)"><h2>可以試這幾件事</h2><p class="muted">隨便按都沒關係，不會影響店裡，也不會真的傳訊息或列印。</p><div class="guide">${[
       ['現場點一單', '點餐、收現金、看兩張單子的樣子', 'order'], ['客人用 LINE 點餐', '在客人手機送出，LINE 聊天室會留下訂單內容；iPad 會跳出提示，按接單、接單並留言或取消，再看手機的變化', 'phone'],
-      ['料用完了', '單一品項售完，或全部停止製作、只賣剩下的', 'sup'], ['先烤什麼', '照烤的時間和取餐時間排順序，按開始烤會倒數', 'bake'], ['處理訂單', '取餐、作廢、客人沒來拿', 'orders'],
+      ['料用完了', '單一品項售完，或全部停止製作、只賣剩下的', 'sup'], ['先烤什麼', '照烤的時間和取餐時間排順序，按開始烤會倒數', 'bake'], ['廚房的螢幕', '全螢幕大字，只有烘烤順序。右上角可以離開', 'kitchen'], ['處理訂單', '取餐、作廢、客人沒來拿', 'orders'],
       ['打烊關帳', '數錢箱，看現金和系統對不對得起來', 'close'], ['看營業額', '單日、一個月、三個月、一年', 'sales']
     ].map(([t, d, k]) => `<div><span><b>${t}</b><p>${d}</p></span><button class="btn pri" data-try="${k}">試試看</button></div>`).join('')}</div><div class="two"><button class="btn sec" id="gReset">重新開始</button><button class="btn pri" id="gClose">自己逛逛</button></div></div></div>`);
     const view = HKOrder.mount($('#ordHost'));
@@ -133,6 +134,7 @@
       const b = e.target.closest('[data-try]'); if (!b) return; guide(false); const k = b.dataset.try;
       if (k === 'phone') { HK.pos.go('orders'); view.fill({ nm: '小安', ph: '0900-000-000' }); phone(true, true); return; }
       phone(false);
+      if (k === 'kitchen') { HK.pos.kitchen(); return; }
       if (k === 'sup') { HK.pos.go('order'); HK.pos.openSup(); } else if (k === 'close') { HK.pos.go('sales'); if (document.querySelector('#v-sales.cur')) HK.pos.close(); } else HK.pos.go(k);
     };
     // 取消線上訂單：自己手機點的那筆，手機會收到 LINE；其他客人的只跳提示

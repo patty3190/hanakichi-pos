@@ -19,7 +19,7 @@ const HK = (() => {
     { id: 'ltd_2', series: 'cake', name: '期間限定版', tag: '甜', price: 35, active: false }
   ];
   const SERIES = { egg: '雞蛋燒系列', cake: '雞蛋糕系列' };
-  const SHOP_KEYS = ['menu', 'open', 'close', 'online', 'lastOnline']; // 這些設定在雲端共用，其餘（印表機）留在各台裝置
+  const SHOP_KEYS = ['menu', 'open', 'close', 'online', 'lastOnline', 'ovens', 'bakeMix']; // 這些設定在雲端共用，其餘（印表機）留在各台裝置
   const KS = 'hk_settings_v1', KO = 'hk_orders_v1', KD = 'hk_days_v1';
   const KT = 'hk_today_v1', KC = 'hk_close_v1', KP = 'hk_pad_v1'; // 今天的供應狀況、關帳紀錄、預留空間
   const KEEP_DAYS = 3;    // 訂單明細留 3 天，之後只留每日統計
@@ -91,6 +91,8 @@ const HK = (() => {
       menu: DEFAULT_MENU.map(x => ({ ...x })), open: '12:00', close: '19:00', online: false,
       eposHost: '', // EPSON 出單機的 IP
       autoPrint: true,
+      ovens: { egg: { n: 1, cap: 6 }, cake: { n: 1, cap: 6 } }, // 每種機器有幾台、一次烤幾顆（先放的數字，要問店家）
+      bakeMix: false, // 不同口味、時間一樣的可不可以同一爐
       lastOnline: 30, // 線上點餐在打烊前幾分鐘停止
       pin: ''         // 老闆密碼，空白就是不鎖
     };
@@ -264,7 +266,7 @@ const HK = (() => {
     return Object.values(cart).filter(c => c.qty > 0).map(c => {
       const it = menu.find(m => m.id === c.itemId);
       if (!it) return null;
-      return { itemId: it.id, opt: c.opt || '', label: itemLabel(it, c.opt), qty: c.qty, unit: it.price, amount: lineAmount(it, c.qty) };
+      return { itemId: it.id, opt: c.opt || '', label: itemLabel(it, c.opt), qty: c.qty, unit: it.price, amount: lineAmount(it, c.qty), ...(it.code ? { code: it.code } : {}) };
     }).filter(Boolean);
   }
   const totalQty = lines => lines.reduce((a, l) => a + l.qty, 0);
@@ -274,7 +276,7 @@ const HK = (() => {
 
   Object.assign(api, {
     Store, SERIES, DEFAULT_MENU, dateKey, addDays, summarize, mergeDays, hm, toMin, isOpen, lineAmount, itemLabel, buildLines, totalQty, totalAmt,
-    noText, today, saveToday, stock, cancelOrder, closing, saveClosing, usage,
+    noText, today, saveToday, stock, cancelOrder, closing, saveClosing, usage, load, put,
     addOrder: o => Store.addOrder(o), updateOrder: (id, p) => Store.updateOrder(id, p), esc, money
   });
   return api;

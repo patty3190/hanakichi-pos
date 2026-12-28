@@ -41,6 +41,8 @@ h2.s{font-size:19px;margin:22px 0 8px}
 .done ul{list-style:none;margin:14px 0;padding:12px 0;border:solid var(--line);border-width:1px 0;text-align:left}
 .done li{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
 .why{background:#fff;border-radius:12px;padding:10px 12px;margin:12px 0;font-weight:700}
+.say{background:#e4f3e6;border:2px solid var(--ok);border-radius:14px;padding:12px 14px;margin:12px 0;font-size:18px;font-weight:700;overflow-wrap:anywhere}
+.say span{display:block;font-size:13px;color:var(--soft)}
 .wait{display:inline-block;width:12px;height:12px;border-radius:50%;background:#ff7a45;margin-right:8px;animation:bl 1s infinite alternate}
 @keyframes bl{to{opacity:.25}}
 @media (prefers-reduced-motion:reduce){.wait{animation:none}}
@@ -90,7 +92,7 @@ h2.s{font-size:19px;margin:22px 0 8px}
       const no = `<div class="tg">取餐號碼</div><div class="no">${HK.noText(o)}</div>`;
       if (o.status === 'cancelled') return `<div class="done bad"><div class="big">訂單已取消</div>${no}<div class="why">店家說明：${esc(o.cancelReason)}</div><p>這筆不用付款，很抱歉讓你白等了。</p>${list}<button class="go" id="again">重新點餐</button></div>`;
       if (o.status === 'done') return `<div class="done ok"><div class="big">已取餐，謝謝你！</div>${no}${list}<button class="go" id="again">再點一份</button></div>`;
-      if (o.status === 'making') return `<div class="done ok"><div class="big">店家已接單</div>${no}<p>取餐時間：<b>${esc(o.pickup === '盡快' ? '盡快，約 20 分鐘' : o.pickup)}</b><br>到店報號碼或給店家看這個畫面</p>${list}<p class="tg">${ADDR}<br>如果店家臨時取消，會用 LINE 通知你</p></div>`;
+      if (o.status === 'making') return `<div class="done ok"><div class="big">店家已接單</div>${no}${o.shopNote ? `<div class="say"><span>店家留言　${HK.hm(new Date(o.shopNoteAt))}</span>${esc(o.shopNote)}</div>` : ''}<p>取餐時間：<b>${esc(o.pickup !== '盡快' ? o.pickup : o.shopNote ? '盡快，請看店家留言' : '盡快，約 20 分鐘')}</b><br>到店報號碼或給店家看這個畫面</p>${list}<p class="tg">${ADDR}<br>如果店家臨時取消，會用 LINE 通知你</p></div>`;
       const slow = Date.now() - my.at > 6e5;
       return `<div class="done"><div class="big"><span class="wait"></span>${slow ? '店家還沒回應' : '等店家確認中'}</div>${no}<p>${slow ? `店裡可能正在忙，請直接打電話確認<br><b>${TEL}</b>` : '確認後這個畫面會自動更新，不用重新整理'}</p>${list}${my.chat ? '<p class="tg">訂單內容也傳到 LINE 聊天室了</p><button class="go" id="toChat">看聊天室</button>' : ''}</div>`;
     }
@@ -156,7 +158,7 @@ h2.s{font-size:19px;margin:22px 0 8px}
       if (sending) return;
       S = HK.Store.settings();
       const o = my && HK.Store.myOrder(my.id), t = HK.today();
-      const n = o ? [o.status, o.cancelReason, Date.now() - my.at > 6e5].join() : [HK.Store.ready() && state(), JSON.stringify(t), JSON.stringify(S.menu), my && 1].join();
+      const n = o ? [o.status, o.cancelReason, o.shopNote, o.shopNoteAt, Date.now() - my.at > 6e5].join() : [HK.Store.ready() && state(), JSON.stringify(t), JSON.stringify(S.menu), my && 1].join();
       if (n === sig) return; sig = n; if (!o) clamp(); render();
     }
     HK.Store.onChange(check); setInterval(check, 10000); check();

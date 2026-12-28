@@ -17,7 +17,10 @@ const HKPrint = (() => {
     for (const para of String(text).split(/\r?\n/)) {
       let cur = '';
       for (const ch of para) {
-        if (cur && x.measureText(cur + ch).width > maxW) { out.push(cur); cur = ch; } else cur += ch;
+        if (cur && x.measureText(cur + ch).width > maxW) {
+          const n = cur.length > 1 && '）)，。'.includes(ch) ? 1 : 0; // 右括號不單獨掉到下一行
+          out.push(cur.slice(0, cur.length - n)); cur = cur.slice(cur.length - n) + ch;
+        } else cur += ch;
       }
       out.push(cur);
     }
@@ -73,7 +76,7 @@ const HKPrint = (() => {
     s.row('下單　' + stamp(o.createdAt), '', 26);
     if (o.pickup && o.pickup !== '現場') s.row('取餐　' + o.pickup, '', 36, 900);
     s.line();
-    for (const l of o.lines) { s.row(l.label, '× ' + l.qty, 34, 900, 40); s.row('', HK.money(l.amount), 26); s.gap(6); }
+    for (const l of o.lines) { s.row((l.code ? l.code + '　' : '') + l.label, '× ' + l.qty, 32, 900, 40); s.row('', HK.money(l.amount), 26); s.gap(6); }
     s.line();
     s.row(`共 ${HK.totalQty(o.lines)} 顆`, HK.money(o.total), 36, 900, 52);
     s.row(o.paid ? '已收現金' : '尚未收款，取餐時收現金', '', 30, 900);
